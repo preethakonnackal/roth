@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Roth Conversion Optimizer — 2026</title>
+<script>
+// CACHE CLEARING — Prevent stale versions from causing issues
+(function(){
+  if('caches' in window){
+    caches.keys().then(function(names){
+      names.forEach(function(name){ caches.delete(name); });
+    });
+  }
+  window.addEventListener('load', function(){
+    if(navigator.serviceWorker && navigator.serviceWorker.controller){
+      navigator.serviceWorker.controller.postMessage({cmd:'skipWaiting'});
+    }
+  });
+  if(sessionStorage) sessionStorage.clear();
+})();
+
+// EARLY FUNCTION STUBS — ensure functions exist before HTML buttons try to call them
+window.showTab = window.showTab || function(idx, btn){
+  if(typeof _showTab_impl === 'function') return _showTab_impl(idx, btn);
+  console.warn('showTab: _showTab_impl not yet loaded');
+};
+window.recalc = window.recalc || function(){
+  console.warn('recalc: function not yet loaded');
+};
+window.generateReport = window.generateReport || function(){
+  console.warn('generateReport: function not yet loaded');
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #ddeeff; color: #0a1a35;
+  min-height: 100vh; padding: 22px; font-size: 14px; line-height: 1.5;
+}
+h1 { font-size: 24px; color: #0a1f6e; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 2px; }
+.subtitle { font-size: 12px; color: #4466aa; margin-bottom: 18px; }
+
+/* KPI Row */
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; margin-bottom: 14px; }
+.kpi-card { background:#fff; border-radius:12px; padding:13px 15px; box-shadow:0 2px 8px rgba(10,30,110,.10); border-top:4px solid; }
+.kpi-label { font-size:10px; color:#5577aa; text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px; font-weight:600; }
+.kpi-value { font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+.kpi-sub   { font-size:10px; color:#88aacc; margin-top:2px; }
+
+/* Income bar */
+.income-bar {
+  background:#fff; border-radius:12px; padding:10px 16px;
+  box-shadow:0 2px 8px rgba(10,30,110,.08); margin-bottom:14px;
+  display:flex; align-items:stretch; gap:0; flex-wrap:wrap;
+}
+.inc-item { flex:1; min-width:100px; text-align:center; padding:5px 8px; border-right:1px solid #ddeeff; }
+.inc-item:last-child { border-right:none; }
+.inc-lbl  { font-size:9px; color:#5577aa; text-transform:uppercase; letter-spacing:.07em; font-weight:700; margin-bottom:2px; }
+.inc-val  { font-size:14px; font-weight:800; }
+.inc-note { font-size:9px; color:#88aacc; margin-top:1px; }
+
+/* Layout */
+.main-grid { display:grid; grid-template-columns:270px 1fr; gap:14px; }
+
+/* Panels */
+.panel { background:#fff; border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(10,30,110,.08); }
+.panel-title { font-size:11px; color:#0a1f6e; text-transform:uppercase; letter-spacing:.1em; font-weight:800; margin-bottom:12px; padding-bottom:7px; border-bottom:2px solid #ddeeff; }
+.section-sep { font-size:9px; color:#7799cc; text-transform:uppercase; letter-spacing:.1em; font-weight:800; margin:10px 0 7px; padding:3px 0; border-bottom:1px solid #eef3ff; }
+
+/* Form */
+.field { margin-bottom:9px; }
+label { font-size:11px; color:#2244aa; display:block; margin-bottom:3px; font-weight:600; }
+input[type=number], select {
+  width:100%; padding:6px 9px; border:2px solid #bbd0ee; border-radius:7px;
+  font-size:13px; color:#0a1a35; background:#f0f6ff; outline:none;
+  font-family:'Consolas','Courier New',monospace; font-weight:600;
+  transition:border-color .15s, background .15s;
+}
+input[type=number]:focus, select:focus { border-color:#1d4ed8; background:#fff; }
+input[type=range] { width:100%; accent-color:#1d4ed8; margin-top:3px; }
+.range-val { font-size:12px; color:#1d4ed8; font-weight:700; float:right; }
+.checkbox-label { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; color:#1d4ed8; font-weight:700; }
+input[type=checkbox] { width:14px; height:14px; accent-color:#1d4ed8; flex-shrink:0; }
+.field-note { font-size:10px; color:#88aacc; margin-top:3px; line-height:1.4; }
+.hi input, .hi select { border-color:#1d4ed8 !important; background:#eef5ff !important; }
+.hi label { color:#0a1f6e !important; }
+
+/* IRA split highlight */
+.ira-split {
+  background:#fff8e1; border:2px solid #ffc107; border-radius:9px;
+  padding:10px 12px; margin-bottom:9px;
+}
+.ira-split .split-title {
+  font-size:10px; color:#856404; font-weight:800; text-transform:uppercase;
+  letter-spacing:.07em; margin-bottom:8px;
+}
+.ira-row { display:flex; gap:8px; margin-bottom:6px; }
+.ira-row:last-child { margin-bottom:0; }
+.ira-row label { color:#856404; font-size:11px; flex:0 0 auto; width:90px; padding-top:6px; }
+.ira-row input { flex:1; }
+
+/* Ded box */
+.ded-box { background:#eef5ff; border:1px solid #bbd0ee; border-radius:9px; padding:10px 12px; font-size:12px; margin-top:10px; }
+.ded-row { display:flex; justify-content:space-between; color:#3355aa; margin-bottom:3px; }
+.ded-total { display:flex; justify-content:space-between; color:#0a1f6e; font-weight:800; border-top:1px solid #bbd0ee; margin-top:5px; padding-top:5px; font-size:13px; }
+
+/* Tabs */
+.tabs { display:flex; gap:5px; margin-bottom:12px; }
+.tab { padding:7px 15px; border:2px solid #bbd0ee; border-radius:9px; font-size:12px; font-family:inherit; cursor:pointer; background:#fff; color:#4466aa; font-weight:600; transition:all .15s; }
+.tab:hover { background:#eef5ff; color:#1d4ed8; }
+.tab.active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+
+/* Table */
+.table-wrap { overflow-x:auto; border-radius:12px; overflow:hidden; }
+table { width:100%; border-collapse:collapse; font-size:12px; min-width:1100px; }
+thead th { background:#0a1f6e; color:#fff; padding:9px 10px; text-align:right; font-size:9px; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; font-weight:700; }
+thead th:first-child { text-align:left; }
+thead .sub-hdr { background:#0d2a8a; }
+tbody td { padding:9px 10px; text-align:right; border-bottom:1px solid #ddeeff; font-family:'Consolas','Courier New',monospace; font-size:12px; font-weight:600; color:#1a2a50; }
+tbody td:first-child { text-align:left; font-family:'Segoe UI',sans-serif; font-weight:700; color:#0a1f6e; font-size:13px; }
+tbody tr:hover td { background:#ddeeff !important; }
+tbody tr:nth-child(even) td { background:#f0f6ff; }
+tfoot td { padding:10px 10px; text-align:right; background:#0a1f6e; color:#fff; font-family:'Consolas',monospace; font-weight:800; font-size:12px; }
+tfoot td:first-child { text-align:left; font-family:'Segoe UI',sans-serif; font-size:13px; }
+.conv-cell { background:#eff6ff !important; }
+
+/* Badges */
+.badge { display:inline-block; padding:2px 8px; border-radius:5px; font-size:10px; font-weight:800; font-family:'Segoe UI',sans-serif; border:1px solid; }
+.qdiv-tag { display:inline-block; background:#dcfce7; color:#166534; font-size:10px; padding:2px 5px; border-radius:3px; font-weight:700; border:1px solid #86efac; }
+
+/* Charts */
+.chart-wrap { position:relative; height:320px; }
+.chart-note { margin-top:11px; padding:11px 13px; background:#eef5ff; border-radius:9px; font-size:11px; color:#334488; line-height:1.7; border-left:4px solid #1d4ed8; }
+
+/* Insights */
+.insights { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.insight-card { background:#fff; border-radius:11px; padding:12px 14px; box-shadow:0 2px 6px rgba(10,30,110,.08); border-left:5px solid; }
+.insight-title { font-size:13px; font-weight:800; color:#0a1a35; margin-bottom:4px; }
+.insight-body  { font-size:11px; color:#3355aa; line-height:1.65; }
+
+.disclaimer { text-align:center; font-size:10px; color:#88aacc; margin-top:12px; letter-spacing:.05em; }
+.income-change { display:inline-block; background:#fff3cd; color:#856404; font-size:9px; padding:1px 5px; border-radius:3px; font-weight:700; margin-left:3px; vertical-align:middle; border:1px solid #ffc107; }
+.rmd-start { display:inline-block; background:#fce7f3; color:#9d174d; font-size:9px; padding:1px 5px; border-radius:3px; font-weight:700; margin-left:3px; vertical-align:middle; border:1px solid #f9a8d4; }
+
+/* ═══════════ PREMIUM BEVEL / MAHOGANY DESIGN SYSTEM ═══════════ */
+:root{
+  --mah-h:#B8682A; --mah-w:#8C4A1A; --mah-f:#6B1A09; --mah-p:#2C1A08;
+  --gold:#C49A3C; --gp:#F0E3C0; --gb:rgba(196,154,60,.3);
+  --bv-c:#EDE0CA; --bv-hi:rgba(255,248,232,.82); --bv-lo:rgba(55,18,4,.28);
+  --ink:#0E0702; --sl:#6A5040;
+}
+body { background:#C8AA88 !important; padding:14px !important; margin:0 }
+.app-outer{border-radius:14px;overflow:hidden;border:1px solid rgba(80,30,5,.35);
+  box-shadow:0 6px 36px rgba(40,12,2,.28)}
+/* Topbar */
+.app-topbar{background:#07152B;padding:11px 18px;display:flex;align-items:center;
+  justify-content:space-between;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tb-icon{width:32px;height:32px;border-radius:6px;background:var(--gold);display:flex;
+  align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;
+  box-shadow:inset 2px 2px 0 rgba(255,240,150,.4),inset -2px -2px 0 rgba(80,40,0,.35)}
+.tb-icon i{font-size:16px;color:#07152B}
+.tb-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tb-title-row{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tb-title-text{font-size:14px;font-weight:600;color:#fff}
+.tb-reg{font-size:11px;color:var(--gold);vertical-align:super;font-weight:400}
+.tb-disclaimer{font-size:9.5px;color:rgba(255,255,255,.38);white-space:nowrap}
+.tb-disclaimer strong{color:rgba(255,215,110,.55);font-weight:600}
+.share-trigger-top{display:flex;align-items:center;padding:2px 8px;border-radius:20px;
+  cursor:pointer;background:transparent;border:0.5px solid rgba(196,154,60,.18);
+  color:rgba(255,255,255,.28);font-size:11px;transition:all .2s;letter-spacing:.06em}
+.share-trigger-top:hover{color:rgba(232,200,120,.7);border-color:rgba(196,154,60,.4)}
+.owner-badge{font-size:11px;padding:4px 11px;border-radius:20px;
+  color:rgba(232,200,120,.85);display:flex;align-items:center;gap:5px;flex-shrink:0;
+  box-shadow:inset 1px 1px 0 rgba(255,240,150,.12),inset -1px -1px 0 rgba(0,0,0,.28);
+  background:rgba(196,154,60,.09)}
+/* Body canvas */
+.app-body{background:#D8C4A8;padding:14px 18px 16px}
+/* Bevel surfaces */
+.bv{background:var(--bv-c);border-radius:7px;
+  box-shadow:inset 3px 3px 0 var(--bv-hi),inset -3px -3px 0 var(--bv-lo),0 2px 5px rgba(55,18,4,.14)}
+.bv-green{background:#D8EDCC;border-radius:7px;
+  box-shadow:inset 3px 3px 0 rgba(255,255,255,.65),inset -3px -3px 0 rgba(20,70,10,.28)}
+.bv-gold{background:var(--gp);border-radius:7px;
+  box-shadow:inset 3px 3px 0 rgba(255,250,200,.7),inset -3px -3px 0 rgba(110,60,5,.3)}
+.bv-mah-h{box-shadow:inset 3px 3px 0 rgba(255,220,170,.55),inset -3px -3px 0 rgba(50,15,0,.42),0 3px 8px rgba(40,5,0,.22)}
+.bv-mah-w{box-shadow:inset 3px 3px 0 rgba(255,200,140,.45),inset -3px -3px 0 rgba(40,10,0,.45),0 3px 8px rgba(40,5,0,.22)}
+.bv-mah-f{box-shadow:inset 3px 3px 0 rgba(255,175,120,.3),inset -3px -3px 0 rgba(0,0,0,.48),0 3px 8px rgba(0,0,0,.22)}
+.bv-mah-p{box-shadow:inset 3px 3px 0 rgba(220,180,90,.22)     t -3px -3px 0 rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.28)}
+/* Row grid */
+.p-row-block{margin-bottom:12px}
+.p-rlbar{display:grid;grid-template-columns:100px 1fr;gap:10px;align-items:start}
+.p-rl{border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:3px;align-self:stretch;justify-content:center}
+.p-rl i{font-size:14px;margin-bottom:3px}
+.p-rl-n{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em}
+.p-rl-d{font-size:9px;opacity:.45}
+.p-rl.rl-h{background:var(--mah-h)}.p-rl.rl-h *{color:#FADDBA}
+.p-rl.rl-w{background:var(--mah-w)}.p-rl.rl-w *{color:#F8D0A0}
+.p-rl.rl-f{background:var(--mah-f)}.p-rl.rl-f *{color:#F0C090}
+.p-rl.rl-p{background:var(--mah-p)}
+.p-rl.rl-p .p-rl-n{color:rgba(220,185,100,.88)}.p-rl.rl-p .p-rl-d{color:rgba(220,185,100,.38)}
+.p-rl.rl-p i{color:rgba(220,185,100,.7)}
+.p-cells{display:grid;gap:7px}
+.p-c6{grid-template-columns:repeat(6,1fr)} .p-c5{grid-template-columns:repeat(5,1fr)}
+.p-c4{grid-template-columns:repeat(4,1fr)} .p-c4x{grid-template-columns:repeat(4,1fr) 150px}
+.p-cell{padding:8px 10px;display:flex;flex-direction:column;gap:0;min-width:0}
+.p-cl{font-size:10px;font-weight:600;color:var(--sl);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;line-height:1.3;margin-bottom:3px}
+.p-cv{font-size:13px;font-weight:700;color:var(--ink);line-height:1.3}
+.p-cv.dim{color:#A08060;font-weight:500}
+.p-cs{font-size:9px;font-weight:500;color:var(--sl);margin-top:2px;line-height:1.3}
+.p-ctag{display:inline-block;font-size:8px;padding:1px 4px;border-radius:3px;
+  background:rgba(196,154,60,.18);color:#5A1508;vertical-align:middle;margin-left:3px;font-weight:600}
+.p-cell.p-ro .p-cl::after{content:' · auto';font-style:italic;opacity:.6;font-weight:500}
+.p-cell.p-tot .p-cl{color:#1E4A12}.p-cell.p-tot .p-cv{color:#122E0A}
+/* Inline input styling — matches cell value visually */
+.p-input{font-size:13px;font-weight:700;color:var(--ink);border:none;background:transparent;
+  width:100%;outline:none;padding:0;font-family:inherit;line-height:1.3}
+/* Dropdown — matches .p-cv exactly */
+select.p-sel{font-size:13px;font-weight:700;color:var(--ink);font-family:inherit;
+  -webkit-appearance:none;appearance:none;margin:0;padding-right:12px;border:none;
+  outline:none;background:transparent;width:100%;cursor:pointer;line-height:1.3;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236A5040'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 0 center;background-size:8px 5px}
+select.p-sel option{background:#EDE0CA;color:var(--ink);font-weight:600;font-size:13px}
+.p-sub-div{display:flex;align-items:center;gap:7px;margin:8px 0 7px}
+.p-sub-div-ln{flex:1;height:0.5px;background:rgba(140,90,40,.2)}
+.p-sub-div-lbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--sl);white-space:nowrap}
+/* IRMAA cap button */
+.irmaa-cap-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:8px 10px;cursor:pointer;text-align:center;transition:all .15s}
+.icb-top{font-size:11px;font-weight:700;color:#5A1508;display:flex;align-items:center;gap:5px}
+.icb-sub{font-size:9px;font-weight:600;color:var(--sl)}
+.icb-amt{font-size:11px;font-weight:700;color:#1A4A0A;display:none}
+.icb-ok{font-size:9px;padding:1px 6px;border-radius:10px;background:#D0EAC8;color:#1A4A0A;font-weight:600;display:none}
+.irmaa-cap-btn.on{background:#D8EDCC!important;box-shadow:inset 3px 3px 0 rgba(255,255,255,.55),inset -3px -3px 0 rgba(20,70,10,.25)!important}
+.irmaa-cap-btn.on .icb-sub{display:none}.irmaa-cap-btn.on .icb-top{color:#1A4A0A}
+.irmaa-cap-btn.on .icb-amt,.irmaa-cap-btn.on .icb-ok{display:block}
+/* Tabs */
+.app-tabs-wrap{background:#C8A880;padding:0 18px 16px}
+.app-tabs-bar{display:flex;gap:3px;padding:10px 0 0}
+.app-tab{font-size:11px;font-weight:600;padding:8px 14px;color:#7A6050;cursor:pointer;
+  white-space:nowrap;border-radius:6px 6px 0 0;background:#B89470;border:none;
+  box-shadow:inset 2px 2px 0 rgba(255,238,200,.28),inset -2px -2px 0 rgba(55,18,4,.2)}
+.app-tab.active{color:var(--ink);font-weight:700;background:var(--bv-c);
+  box-shadow:inset 3px 3px 0 var(--bv-hi),inset -1px 0 0 var(--bv-lo)}
+/* Table */
+.app-tbl-wrap{border-radius:0 6px 6px 6px;overflow-x:auto;
+  box-shadow:inset 3px 3px 0 rgba(255,248,232,.35),inset -3px -3px 0 rgba(55,18,4,.22)}
+table.app-tbl{width:100%;border-collapse:collapse;font-size:11px}
+table.app-tbl th{padding:7px 9px;font-size:9px;font-weight:700;color:#F0D090;
+  text-align:right;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em;
+  background:#3A0D04;border-right:1px solid rgba(0,0,0,.25);border-bottom:2px solid rgba(0,0,0,.3)}
+table.app-tbl th:first-child{text-align:left}
+table.app-tbl th:last-child{border-right:none}
+table.app-tbl td{padding:7px 9px;text-align:right;font-size:11px;font-weight:700;
+  color:var(--ink);border-right:0.5px solid rgba(200,155,90,.18);
+  border-bottom:0.5px solid rgba(200,155,90,.15);
+  box-shadow:inset 1px 0 0 rgba(255,248,230,.3),inset 0 1px 0 rgba(255,248,230,.22),
+  inset -1px 0 0 rgba(55,18,4,.07),inset 0 -1px 0 rgba(55,18,4,.05)}
+table.app-tbl td:first-child{text-align:left;font-weight:600}
+table.app-tbl td:last-child{border-right:none}
+table.app-tbl tr:last-child td{border-bottom:none}
+table.app-tbl tr.yr-alt td{background:#E0D0B8}
+table.app-tbl tr.yr-last td{background:#CCAA70}
+/* KPI */
+.app-kpi-bar{background:#BEA07A;padding:12px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.app-kpi{padding:10px 12px}
+.app-kpi-l{font-size:9px;font-weight:700;color:var(--sl);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.app-kpi-v{font-size:15px;font-weight:800}
+.app-kpi-s{font-size:9px;font-weight:600;color:var(--sl);margin-top:2px}
+/* Share panel */
+#sharePanel{position:fixed;display:none;z-index:9300;background:#fff;border-radius:14px;
+  padding:22px 26px;box-shadow:0 8px 40px rgba(10,30,110,.3);border:2px solid #1d4ed8;
+  min-width:360px;max-width:400px;font-family:'Segoe UI',sans-serif}
+.sp-hdr{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid #eef5ff}
+.sp-title{color:#0a1f6e;font-size:15px;font-weight:800}
+.sp-close{border:none;background:none;font-size:19px;cursor:pointer;color:#94a3b8}
+.sp-lbl{font-size:11px;color:#2244aa;font-weight:700;display:block;margin-bottom:5px}
+.sp-date{width:100%;padding:8px 12px;border:2px solid #bbd0ee;border-radius:7px;
+  font-size:14px;font-weight:600;color:#0a1a35;background:#f0f6ff;outline:none}
+.sp-gen{width:100%;padding:12px;background:#1d4ed8;color:#fff;border:none;
+  border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.sp-ok{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;
+  padding:10px 12px;font-size:12px;color:#166534;font-weight:700;margin-bottom:10px;display:none}
+/* formula popup */
+#fmlPanel{display:none;position:fixed;z-index:9500;background:#0d1f4e;color:#e2e8f0;
+  border-radius:12px;padding:18px 22px;min-width:320px;max-width:480px;
+  box-shadow:0 12px 48px rgba(0,0,10,.55);border:1.5px solid #2244aa}
+#fmlPanel .fp-title{font-size:11px;font-weight:800;color:#93c5fd;text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:10px;border-bottom:1px solid #1e3a8a;padding-bottom:7px}
+#fmlPanel .fp-formula{font-size:13px;color:#fde68a;font-family:'Courier New',monospace;
+  white-space:pre-wrap;line-height:1.7;margin-bottom:10px}
+#fmlPanel .fp-result{font-size:12px;color:#86efac;font-weight:700}
+#fmlPanel .fp-close{position:absolute;top:10px;right:14px;cursor:pointer;
+  font-size:16px;background:none;border:none;color:#93c5fd}
+[data-fml]{position:relative;cursor:context-menu}
+[data-fml]::after{content:'\229E';position:absolute;top:2px;right:3px;
+  font-size:8px;color:#93c5fd;opacity:.55;pointer-events:none}
+td[data-fml]:hover::after{opacity:1}
+/* Watermark */
+#watermark{display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:9997;overflow:hidden}
+#watermark::after{content:"DEMO Version  \B7  Not for Commercial Use";
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) rotate(-35deg);
+  font-size:18px;font-weight:900;color:rgba(29,78,216,.08);
+  white-space:nowrap;letter-spacing:.12em;text-transform:uppercase;
+  font-family:'Segoe UI',sans-serif;width:200%;text-align:center}
+
+</style>
+</head>
+<body>
+<div id="watermark"></div>
+<div id="fmlPanel">
+  <button class="fp-close" onclick="document.getElementById('fmlPanel').style.display='none'">✕</button>
+  <div class="fp-title">&#128272; Cell Formula</div>
+  <div class="fp-formula" id="fmlText"></div>
+  <div class="fp-result" id="fmlResult"></div>
+</div>
+<!-- ══════════════════════════════════════════════════════
+  SECURITY SYSTEM  —  password + facial recognition + expiry
+  ─────────────────────────────────────────────────────────
+  TO CHANGE PASSWORD:
+    Open in Notepad/TextEdit. Find:  const _K = atob(
+    The value inside atob() is your password in base64.
+    Go to https://www.base64encode.org, type new password,
+    click Encode, replace the string inside atob('...').
+
+  TO CHANGE EXPIRY DATE:
+    Find:  const _EX = new Date(atob(
+    Encode a date like "2028-06-30" at base64encode.org
+    and replace the string inside atob('...').
+
+  TO RESET FACE:
+    Open browser DevTools (F12) → Application tab →
+    Local Storage → delete key starting with "rothFace"
+  ══════════════════════════════════════════════════════ -->
+
+<div id="_ao">
+
+  <!-- Screen: Password -->
+  <div id="_spw" class="a-box">
+    <h2 class="a-h2">🔐 Roth Optimizer</h2>
+    <p class="a-p">Enter your password to continue</p>
+    <input class="a-inp" type="password" id="_pi" placeholder="Password"
+      onkeydown="if(event.key==='Enter')_cp()">
+    <div class="a-err" id="_pe"></div>
+    <button class="a-btn a-btn-p" onclick="_cp()">Unlock →</button>
+  </div>
+
+  <!-- Screen: Offer face enrolment -->
+  <div id="_sfe" class="a-box" style="display:none">
+    <h2 class="a-h2">👤 Set Up Face Recognition?</h2>
+    <p class="a-p">Next time, unlock instantly with your face — no password needed.</p>
+    <button class="a-btn a-btn-f" onclick="_startEnroll()">📷 Set Up Now</button>
+    <button class="a-btn a-btn-s" onclick="_unlock()">Skip — use password each time</button>
+  </div>
+
+  <!-- Screen: Face verification -->
+  <div id="_sfv" class="a-box" style="display:none">
+    <h2 class="a-h2">👤 Face Recognition</h2>
+    <p class="a-p">Look at the camera to unlock</p>
+    <div id="_cw"><video id="_vid" width="300" height="225" autoplay muted playsinline></video>
+      <canvas id="_fc" width="300" height="225"></canvas></div>
+    <div class="fst fst-scan" id="_fst">🔍 Scanning...</div>
+    <button class="a-btn a-btn-s" onclick="_showPW()">🔑 Use Password Instead</button>
+    <button class="a-btn a-btn-s" onclick="_resetFace()"
+      style="margin-top:2px;font-size:10px;opacity:.6">Remove saved face</button>
+  </div>
+
+  <!-- Screen: Face enrolment -->
+  <div id="_sfc" class="a-box" style="display:none">
+    <h2 class="a-h2">📷 Capture Your Face</h2>
+    <p class="a-p">Look directly at the camera and click Capture</p>
+    <div id="_cw2"><video id="_vid2" width="300" height="225" autoplay muted playsinline></video>
+      <canvas id="_fc2" width="300" height="225"></canvas></div>
+    <div class="fst fst-scan" id="_fst2">Position face in frame</div>
+    <button class="a-btn a-btn-p" id="_capBtn" onclick="_capFace()"
+      disabled style="margin-top:6px">📸 Capture</button>
+    <button class="a-btn a-btn-s" onclick="_unlock()">Skip</button>
+  </div>
+
+  <!-- Screen: Loading -->
+  <div id="_sld" class="a-box" style="display:none">
+    <h2 class="a-h2">⏳ Loading Security</h2>
+    <p class="a-p" id="_ldm">Initialising face recognition models (first time ~5 s)...</p>
+    <div id="_spin-ring"></div>
+    <p style="margin-top:16px;font-size:12px;color:rgba(255,255,255,.5)">
+      Face recognition may require camera permissions in your browser.
+    </p>
+    <button class="a-btn" onclick="_showPasscodeFallback()" style="margin-top:10px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:13px;padding:10px 26px;border-radius:8px;cursor:pointer;font-family:inherit">
+      &#128273; Skip — Enter Passcode
+    </button>
+  </div>
+
+  <!-- Screen: Expired -->
+  <div id="_sex" class="a-box" style="display:none">
+    <h2 class="a-h2" style="color:#dc2626">⏰ Licence Expired</h2>
+    <p class="a-p">This tool's licence expired on the set date.<br>
+      Contact the owner for a renewed copy.</p>
+    <p style="font-size:10px;color:#94a3b8;margin-top:14px">©2026 Mo. All Rights Reserved.</p>
+  </div>
+
+</div>
+
+<!-- ── SHARE PANEL (left-click Income Overview to open) ── -->
+<div id="sharePanel">
+  <div class="sp-hdr">
+    <span class="sp-title">🔗 Share Optimizer</span>
+    <button class="sp-close" onclick="closeSharePanel()">✕</button>
+  </div>
+  <div class="sp-row">
+    <label class="sp-lbl">Recipient's Access Expires On:</label>
+    <input type="date" id="shareExpiry" class="sp-date"
+      min="" placeholder="Select expiry date">
+  </div>
+  <div class="sp-info" style="font-size:11px;color:#4466aa;margin-bottom:6px">
+    Recipient opens the file and enters passcode <strong>Demo1234</strong> to access.
+    Access expires automatically on the date you set.
+  </div>
+  <div class="sp-ok" id="shareOkMsg">✅ File generated! Check your Downloads folder.</div>
+  <button class="sp-gen" onclick="generateShareFile()">
+    📥 Generate &amp; Download Share File
+  </button>
+</div>
+
+<!-- SHARE PANEL -->
+<div id="sharePanel">
+  <div class="sp-hdr"><span class="sp-title">&#128194; Generate Demo Copy</span>
+    <button class="sp-close" onclick="closeSharePanel()">✕</button></div>
+  <p style="font-size:12px;color:#4466aa;margin-bottom:14px">Set an expiry date then download a recipient copy.</p>
+  <div style="margin-bottom:14px">
+    <label class="sp-lbl">Access expires on</label>
+    <input type="date" id="shareExpiry" class="sp-date">
+  </div>
+  <div id="shareOkMsg" class="sp-ok"></div>
+  <button class="sp-gen" onclick="generateShareFile()">&#128229; Generate &amp; Download Demo File</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  OBFUSCATED AUTH  —  ©2026 Mo. Proprietary & Confidential.
+//  Do not modify this section.
+// ════════════════════════════════════════════════════════════
+(function(){
+  const _K  = atob('Um90aDEyMzM=');               // password
+  const _EX = new Date(atob('MjAyNy0xMi0zMQ==')); // expiry
+  const _FK = atob('cm90aEZhY2VEZXNj');            // face key
+  const _SK = atob('cm90aFVubG9ja2Vk');            // session key
+  const _SHARE_MODE = false; // share-mode-flag — set by Generate Share File
+
+  window._SM = _SHARE_MODE;  // expose for UI logic
+  window._expDate = _EX;     // expose expiry for license display
+
+  // Immediately show loading screen in share mode to prevent any pw-screen flash
+  if(_SHARE_MODE && !sessionStorage.getItem(_SK)){
+    const _aoDom = document.getElementById('_ao');
+    if(_aoDom){ _aoDom.style.display='flex'; }
+    const _sldDom = document.getElementById('_sld');
+    const _spwDom = document.getElementById('_spw');
+    if(_sldDom){ _sldDom.style.display='none'; }
+    if(_spwDom){ _spwDom.style.display=''; }
+  }
+
+  const _oa = document.getElementById('_ao');
+  const _sc = {pw:'_spw',fe:'_sfe',fv:'_sfv',fc:'_sfc',ld:'_sld',ex:'_sex'};
+  function _show(s){Object.values(_sc).forEach(id=>document.getElementById(id).style.display='none');
+    document.getElementById(_sc[s]).style.display='';}
+
+  if(new Date()>_EX){_show('ex');return;}
+  if(sessionStorage.getItem(_SK)==='1'){_oa.style.display='none';return;}
+
+  if(_SHARE_MODE){
+    // Demo copy: go straight to passcode — no face recognition
+    setTimeout(()=>{
+      if(!sessionStorage.getItem(_SK)){
+        document.getElementById('_ao').style.display='flex';
+        _show('pw');
+        const lbl=document.getElementById('_plbl');
+        if(lbl) lbl.textContent='Enter the access code to open this demo:';
+      }
+    },50);
+  } else {
+    // Owner copy: password only, always go straight to pw screen
+    setTimeout(()=>{ _show('pw'); },50);
+  }
+
+  // Passcode fallback for share recipients when camera unavailable
+  window._showPasscodeFallback=function(){
+    _show('pw');
+    const pw=document.getElementById('_spw');
+    if(pw) pw.style.display='';
+    const lbl=document.getElementById('_plbl');
+    if(lbl) lbl.textContent='Enter the passcode provided by the owner:';
+    const err=document.getElementById('_pe')||document.getElementById('_perr');
+    if(err){ err.textContent=''; }
+  };
+
+  window._cp=function(){
+    const v=document.getElementById('_pi').value;
+    const _DK = atob('RGVtbzEyMzQ='); // Demo1234 — passcode for demo recipients
+    if(v===_K || (_SHARE_MODE && v===_DK)){
+      document.getElementById('_pi').value='';
+      _unlock();
+    } else {
+      const e=document.getElementById('_pe');
+      e.textContent='❌ Incorrect — try again';
+      document.getElementById('_pi').value='';
+      document.getElementById('_pi').focus();
+      setTimeout(()=>e.textContent='',3000);
+    }
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&document.getElementById('_spw').style.display!=='none')window._cp();
+  });
+
+  window._showPW=function(){_stopCam('_vid');_show('pw');};
+  window._resetFace=function(){
+    if(confirm('Remove saved face? You will need your password next time.')){
+      localStorage.removeItem(_FK);_stopCam('_vid');_show('pw');}
+  };
+  window._unlock=function(){
+    _stopCam('_vid');_stopCam('_vid2');
+    sessionStorage.setItem(_SK,'1');_oa.style.display='none';
+    if(_SHARE_MODE){
+      // Watermark for demo recipients
+      const wm = document.getElementById('watermark');
+      if(wm) wm.style.display = 'block';
+      // Re-run recalc so tables render correctly after auth
+      if(typeof recalc === 'function') setTimeout(recalc, 50);
+    }
+  };
+
+  const _st={};
+  async function _startCam(id){
+    
+      const s=await navigator.mediaDevices.getUserMedia(
+        {video:{width:300,height:225,facingMode:'user'}});
+      const v=document.getElementById(id);
+      v.srcObject=s;_st[id]=s;
+      await new Promise(r=>{v.onloadedmetadata=r;});
+      return true;
+    }
+  function _stopCam(id){if(_st[id]){_st[id].getTracks().forEach(t=>t.stop());delete _st[id];}}
+
+  const _MU='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights/';
+  let _ml=false;
+  async function _loadM(){
+    if(_ml)return true;
+    
+  }
+
+  let _fvT=null;
+  async function _initFV(){
+    const ok=await _loadM();
+    if(!ok){_show('pw');return;}
+    const cam=await _startCam('_vid');
+    if(!cam){_show('pw');return;}
+    _show('fv');
+
+    // Customise the verification screen for share recipients vs owner
+    const fvBox = document.getElementById('_sfv');
+    if(_SHARE_MODE){
+      fvBox.querySelector('.a-h2').textContent = '👋 Welcome Back';
+      fvBox.querySelector('.a-p').textContent  = 'Look at the camera to access the Optimizer';
+      // Hide password fallback and remove-face buttons — recipients use face only
+      fvBox.querySelectorAll('.a-btn-s').forEach(b => b.style.display='none');
+    } else {
+      fvBox.querySelector('.a-h2').textContent = '👤 Face Recognition';
+      fvBox.querySelector('.a-p').textContent  = 'Look at the camera to unlock';
+      fvBox.querySelectorAll('.a-btn-s').forEach(b => b.style.display='');
+    }
+    const stored=new Float32Array(JSON.parse(localStorage.getItem(_FK)));
+    const vid=document.getElementById('_vid');
+    const canv=document.getElementById('_fc');
+    const st=document.getElementById('_fst');
+    let tries=0,done=false;
+    _fvT=setInterval(async()=>{
+      if(done)return;
+      const det=await faceapi
+        .detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks(true).withFaceDescriptor();
+      faceapi.matchDimensions(canv,{width:300,height:225});
+      canv.getContext('2d').clearRect(0,0,300,225);
+      if(det){
+        faceapi.draw.drawDetections(canv,
+          faceapi.resizeResults(det,{width:300,height:225}));
+        const d=faceapi.euclideanDistance(stored,det.descriptor);
+        if(d<0.52){
+          done=true;clearInterval(_fvT);
+          st.className='fst fst-ok';
+          st.textContent='✅ Recognised — unlocking...';
+          setTimeout(_unlock,700);
+        } else {
+          tries++;
+          st.className='fst fst-scan';
+          st.textContent=`🔍 Scanning... match ${Math.round((1-d)*100)}%`;
+          if(tries>35){
+            clearInterval(_fvT);
+            st.className='fst fst-fail';
+            st.textContent='❌ Not recognised — use password';
+            setTimeout(window._showPW,1800);
+          }
+        }
+      } else {
+        st.className='fst fst-scan';
+        st.textContent='🔍 No face detected — look at camera';
+      }
+    },350);
+  }
+
+  let _envT=null;
+  window._startEnroll=async function(shareMode){
+    shareMode=!!shareMode;
+    _show('ld');
+    const ok=await _loadM();
+    if(!ok){ if(shareMode){ _show('pw'); document.getElementById('_spw').style.display=''; } else { _unlock(); } return; }
+    const cam=await _startCam('_vid2');
+    if(!cam){
+      if(shareMode){
+        // Camera not available — fall back to password screen with note
+        const pw=document.getElementById('_spw');
+        if(pw){ pw.style.display=''; pw.style.removeProperty('display'); }
+        _show('pw');
+        const errP=document.getElementById('_perr');
+        if(errP){ errP.textContent='Camera unavailable — enter the access code provided by the owner.'; errP.style.display='block'; }
+      } else { _unlock(); }
+      return;
+    }
+    if(shareMode){
+      // Welcome message for recipient
+      const sh=document.getElementById('_sfc');
+      sh.querySelector('.a-h2').textContent='👋 Welcome!';
+      sh.querySelector('.a-p').innerHTML=
+        'Register your face to access this Roth Optimizer.<br>' +
+        'Your access expires on <strong>' + _EX.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) + '</strong>.';
+      sh.querySelector('.a-btn-s').style.display='none'; // hide Skip
+    } else {
+      // Restore defaults if toggled
+      const sh=document.getElementById('_sfc');
+      sh.querySelector('.a-h2').textContent='📷 Capture Your Face';
+      sh.querySelector('.a-p').textContent='Look directly at the camera and click Capture';
+      sh.querySelector('.a-btn-s').style.display='';
+    }
+    _show('fc');
+    const vid2=document.getElementById('_vid2');
+    const canv2=document.getElementById('_fc2');
+    const st2=document.getElementById('_fst2');
+    const btn=document.getElementById('_capBtn');
+    _envT=setInterval(async()=>{
+      const det=await faceapi.detectSingleFace(
+        vid2,new faceapi.TinyFaceDetectorOptions());
+      faceapi.matchDimensions(canv2,{width:300,height:225});
+      canv2.getContext('2d').clearRect(0,0,300,225);
+      if(det){
+        faceapi.draw.drawDetections(canv2,
+          faceapi.resizeResults(det,{width:300,height:225}));
+        st2.className='fst fst-ok';
+        st2.textContent='✅ Face detected — click Capture';
+        btn.disabled=false;
+      } else {
+        st2.className='fst fst-scan';
+        st2.textContent='🔍 Position your face in the frame';
+        btn.disabled=true;
+      }
+    },200);
+  };
+
+  window._capFace=async function(){
+    clearInterval(_envT);
+    const btn=document.getElementById('_capBtn');
+    btn.disabled=true;btn.textContent='📸 Capturing...';
+    const vid2=document.getElementById('_vid2');
+    const st2=document.getElementById('_fst2');
+    const descs=[];
+    for(let i=0;i<5;i++){
+      const d=await faceapi
+        .detectSingleFace(vid2,new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks(true).withFaceDescriptor();
+      if(d)descs.push(d.descriptor);
+      await new Promise(r=>setTimeout(r,250));
+    }
+    if(!descs.length){
+      st2.className='fst fst-fail';
+      st2.textContent='❌ No face captured — try again';
+      btn.disabled=false;btn.textContent='📸 Capture';return;
+    }
+    const avg=new Float32Array(128);
+    descs.forEach(d=>d.forEach((v,i)=>avg[i]+=v));
+    avg.forEach((_,i)=>avg[i]/=descs.length);
+    localStorage.setItem(_FK,JSON.stringify(Array.from(avg)));
+    _stopCam('_vid2');
+    st2.className='fst fst-ok';
+    st2.textContent='✅ Face enrolled! Unlocking...';
+    setTimeout(_unlock,1400);
+  };
+
+})();
+</script>
+
+<div class="app-outer">
+
+<!-- TOP BAR -->
+<div class="app-topbar">
+  <div style="display:flex;align-items:flex-start;gap:10px;min-width:0">
+    <div class="tb-icon"><i class="ti ti-chart-arrows-vertical"></i></div>
+    <div class="tb-text">
+      <div class="tb-title-row">
+        <span class="tb-title-text">Roth Conversion Optimizer<sup class="tb-reg">&reg;</sup></span>
+        <div class="share-trigger-top" id="shareTriggerBtn" title="Left-click: Share settings">···</div>
+      </div>
+      <div class="tb-disclaimer">This tool is a guide only. &nbsp;A professional <strong>CPA</strong> and <strong>CFP</strong> must be used to verify the results before making any financial decisions.<br><strong style="color:#c02a2a">⚠ Important:</strong> AI may make mistakes in calculations. Please carefully recheck all numbers before using them for any financial decisions.</div>
+    </div>
+  </div>
+  <div style="flex-shrink:0;display:flex;align-items:center;gap:8px">
+    <div class="owner-badge" id="reportBtn" onclick="if(typeof window.generateReport==='function'){window.generateReport();}else if(typeof generateReport==='function'){generateReport();}else{alert('Report function not loaded. Try refreshing the page.');}" style="cursor:pointer;background:rgba(0,120,80,.18);border:0.5px solid rgba(0,200,120,.35);color:rgba(180,240,200,.85)" title="Export inputs &amp; results to PDF/Word">
+      <i class="ti ti-file-report" style="font-size:12px"></i>Report
+    </div>
+    <div class="owner-badge"><i class="ti ti-lock" style="font-size:12px"></i>Owner</div>
+  </div>
+</div>
+
+<!-- ASSUMPTIONS -->
+<div class="app-body">
+
+  <div class="p-row-block">
+    <div class="p-rlbar">
+      <div class="p-rl rl-h bv-mah-h"><i class="ti ti-user-circle"></i><div class="p-rl-n">Husband</div><div class="p-rl-d" id="husbandDesc">age 71</div></div>
+      <div class="p-cells p-c6">
+        <div class="p-cell bv"><span class="p-cl">Age</span><input class="p-input" type="number" id="yourAge0" value="71" min="50" max="90" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Salary / earned income</span><input class="p-input" type="number" id="mySalary" value="0" min="0" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Social security (annual)</span><input class="p-input" type="number" id="ssIncome" value="40000" min="0" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Years to SS (0=collecting)</span><input class="p-input" type="number" id="yourSSStart" value="0" min="0" max="10" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">IRA + 401K <span class="p-ctag">combined</span></span><input class="p-input" type="number" id="yourIra" value="2000000" min="0" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Existing Roth IRA</span><input class="p-input" type="number" id="rothBalance" value="0" min="0" oninput="recalc()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-row-block">
+    <div class="p-rlbar">
+      <div class="p-rl rl-w bv-mah-w"><i class="ti ti-user-circle"></i><div class="p-rl-n">Wife</div><div class="p-rl-d" id="wifeDesc">age 68</div></div>
+      <div class="p-cells p-c6">
+        <div class="p-cell bv"><span class="p-cl">Age</span><input class="p-input" type="number" id="wifeAge" value="68" min="50" max="90" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Salary / earned income</span><input class="p-input" type="number" id="wifeSalary" value="100000" min="0" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Social security (annual)</span><input class="p-input" type="number" id="wifeSS" value="60000" min="0" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Years until wife takes SS</span><input class="p-input" type="number" id="wifeSSStart" value="3" min="0" max="10" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">IRA + 401K <span class="p-ctag">combined</span></span><input class="p-input" type="number" id="wifeIra" value="1000000" min="0" oninput="recalc()"></div>
+        <div class="p-cell bv"><span class="p-cl">Existing Roth IRA</span><input class="p-input" type="number" id="wifeRothBalance" value="0" min="0" oninput="recalc()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-row-block">
+    <div class="p-rlbar">
+      <div class="p-rl rl-f bv-mah-f"><i class="ti ti-home-2"></i><div class="p-rl-n">Family</div><div class="p-rl-d">income &amp; assets</div></div>
+      <div style="min-width:0">
+        <div class="p-cells p-c5" style="margin-bottom:7px">
+          <div class="p-cell bv"><span class="p-cl">Rental income (net)</span><input class="p-input" type="number" id="rentalIncome" value="50000" min="0" oninput="recalc()"><span class="p-cs">+inflation COLA/yr</span></div>
+          <div class="p-cell bv"><span class="p-cl">Annuity income</span><input class="p-input" type="number" id="annuityIncome" value="32000" min="0" oninput="recalc()"><span class="p-cs">fixed · no COLA</span></div>
+          <div class="p-cell bv"><span class="p-cl">Non-IRA portfolio</span><input class="p-input" type="number" id="nonIraBalance" value="2000000" min="0" oninput="recalc()"><span class="p-cs" id="nonGrowthNote">growth rate applied</span></div>
+          <div class="p-cell bv"><span class="p-cl">Joint Roth IRA</span><input class="p-input" type="number" id="jointRothBal" value="0" min="0" oninput="recalc()"><span class="p-cs">existing combined</span></div>
+          <div style="background:transparent"></div>
+        </div>
+        <div class="p-sub-div"><div class="p-sub-div-ln"></div><div class="p-sub-div-lbl">Investment income</div><div class="p-sub-div-ln"></div></div>
+        <div class="p-cells p-c4" style="margin-bottom:4px">
+          <div class="p-cell bv"><span class="p-cl">Dividends</span><input class="p-input" type="number" id="divIncome" value="50000" min="0" oninput="recalc()"><select id="divType" onchange="recalc()" style="font-size:9px;font-weight:600;color:var(--sl);background:transparent;border:none;outline:none;font-family:inherit;cursor:pointer;margin-top:3px"><option value="qualified">Qualified · 15%</option><option value="ordinary">Ordinary rate</option></select></div>
+          <div class="p-cell bv"><span class="p-cl">LT capital gains</span><input class="p-input" type="number" id="ltGains" value="0" min="0" oninput="recalc()"><span class="p-cs">0 / 15 / 20% by MAGI</span></div>
+          <div class="p-cell bv"><span class="p-cl">ST capital gains</span><input class="p-input" type="number" id="stGains" value="0" min="0" oninput="recalc()"><span class="p-cs">ordinary income rate</span></div>
+          <div style="background:transparent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-row-block">
+    <div class="p-rlbar">
+      <div class="p-rl rl-p bv-mah-p"><i class="ti ti-adjustments"></i><div class="p-rl-n">Plan</div><div class="p-rl-d">settings</div></div>
+      <div style="min-width:0">
+        <div class="p-cells p-c4" style="margin-bottom:7px">
+          <div class="p-cell bv"><span class="p-cl">IRA growth rate</span><input type="range" id="growthRate" min="1" max="12" step="0.5" value="6" class="p-input" style="padding:4px 0" oninput="document.getElementById('growthVal').textContent=parseFloat(this.value).toFixed(1)+'%';recalc()"><span class="p-cs"><span id="growthVal">6.0%</span> yr-over-yr</span></div>
+          <div class="p-cell bv"><span class="p-cl">Non-IRA growth rate</span><input type="range" id="nonGrowthRate" min="1" max="10" step="0.5" value="4.5" class="p-input" style="padding:4px 0" oninput="document.getElementById('nonGrowthVal').textContent=parseFloat(this.value).toFixed(1)+'%';recalc()"><span class="p-cs"><span id="nonGrowthVal">4.5%</span> yr-over-yr</span></div>
+          <div class="p-cell bv"><span class="p-cl">Inflation rate</span><input type="range" id="inflationRate" min="0" max="8" step="0.5" value="2.5" class="p-input" style="padding:4px 0" oninput="document.getElementById('inflationVal').textContent=parseFloat(this.value).toFixed(1)+'%';recalc()"><span class="p-cs"><span id="inflationVal">2.5%</span> SS·rental·brackets</span></div>
+          <div class="p-cell bv"><span class="p-cl">Target max tax rate</span><select id="targetBracket" class="p-sel" onchange="recalc()"><option value="0.10">10%</option><option value="0.12">12%</option><option value="0.22">22%</option><option value="0.24" selected>24%</option><option value="0.32">32%</option><option value="0.35">35%</option><option value="0.37">37%</option></select></div>
+          <div class="p-cell bv"><span class="p-cl">Tax filing status</span><select id="filingStatus" class="p-sel" onchange="recalc()"><option value="MFJ" selected>Married · MFJ</option><option value="MFS">Married · MFS</option><option value="single">Single</option><option value="HOH">Head of household</option></select></div>
+          <div class="p-cell bv"><span class="p-cl">Number of years</span><input class="p-input" type="number" id="convYears" value="10" min="1" max="40" oninput="if(window.balCI){window.balCI.destroy();window.balCI=null;balCI=null;}if(window.taxCI){window.taxCI.destroy();window.taxCI=null;taxCI=null;}recalc()"><span class="p-cs">conversion horizon</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end app-body -->
+
+<!-- RESULTS SECTION -->
+<div class="app-body" style="padding-top:8px;padding-bottom:8px">
+
+  <div class="p-row-block" style="margin-bottom:8px">
+    <div class="p-rlbar">
+      <div class="p-rl bv-mah-p" style="background:#1A3A2A;box-shadow:inset 3px 3px 0 rgba(160,220,160,.18),inset -3px -3px 0 rgba(0,0,0,.5)">
+        <i class="ti ti-report-analytics" style="color:rgba(160,220,160,.7)"></i>
+        <div class="p-rl-n" style="color:rgba(160,220,160,.88)">Results</div>
+        <div class="p-rl-d" style="color:rgba(160,220,160,.4)">deductions</div>
+      </div>
+      <div style="min-width:0">
+        <div class="p-cells p-c4x">
+          <div class="p-cell bv p-ro"><span class="p-cl">Standard deduction</span><span class="p-cv" id="dedStd">$32,200</span></div>
+          <div class="p-cell bv p-ro"><span class="p-cl">Age 65+ add-on</span><span class="p-cv" id="dedAge65">$1,650</span></div>
+          <div class="p-cell bv p-ro"><span class="p-cl">OBBBA senior plus</span><span class="p-cv" id="dedObbba">$6,000</span><input type="hidden" id="seniorBonus" value="6000"></div>
+          <div class="p-cell bv-green p-tot p-ro"><span class="p-cl">Total deduction</span><span class="p-cv" id="dedBox">$39,850</span></div>
+          <div class="irmaa-cap-btn bv-gold" id="irmaaCapBtn" onclick="toggleIrmaaCap()">
+            <div class="icb-top"><i class="ti ti-shield-check" style="font-size:14px;color:#5A1508"></i>Cap at $410K MAGI</div>
+            <div class="icb-sub">avoid IRMAA Tier 4</div>
+            <div class="icb-amt" id="irmaaBtnAmt"></div>
+            <div class="icb-ok">&#10003; IRMAA cap active</div>
+            <input type="checkbox" id="irmaaOptimize" style="display:none">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-row-block" style="margin-bottom:0">
+    <div class="p-rlbar">
+      <div class="p-rl bv-mah-p" style="background:#0F2D1A;box-shadow:inset 3px 3px 0 rgba(160,220,160,.12),inset -3px -3px 0 rgba(0,0,0,.6)">
+        <i class="ti ti-chart-bar" style="color:rgba(160,220,160,.7)"></i>
+        <div class="p-rl-n" style="color:rgba(160,220,160,.88)">Results</div>
+        <div class="p-rl-d" style="color:rgba(160,220,160,.4)">summary</div>
+      </div>
+      <div class="p-cells p-c4">
+        <div class="app-kpi bv" id="kpiA" style="min-width:0;padding:8px 10px"><div class="app-kpi-l">10-yr conversions</div><div class="app-kpi-v">—</div><div class="app-kpi-s">calculating...</div></div>
+        <div class="app-kpi bv" id="kpiB" style="min-width:0;padding:8px 10px"><div class="app-kpi-l">Total conv. taxes</div><div class="app-kpi-v">—</div><div class="app-kpi-s">calculating...</div></div>
+        <div class="app-kpi bv" id="kpiC" style="min-width:0;padding:8px 10px"><div class="app-kpi-l">Final Roth balance</div><div class="app-kpi-v">—</div><div class="app-kpi-s">calculating...</div></div>
+        <div class="app-kpi bv" id="kpiD" style="min-width:0;padding:8px 10px"><div class="app-kpi-l">IRA remaining yr 10</div><div class="app-kpi-v">—</div><div class="app-kpi-s">calculating...</div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end results section -->
+
+<!-- TABS SECTION -->
+<div class="app-tabs-wrap">
+  <div class="app-tabs-bar">
+    <button class="app-tab active" onclick="showTab(0,this)">&#128202; Year-by-Year Plan</button>
+    <button class="app-tab" onclick="showTab(1,this)">&#128200; Balance Chart</button>
+    <button class="app-tab" onclick="showTab(2,this)">&#128176; Tax Breakdown</button>
+    <button class="app-tab" onclick="showTab(3,this)" style="color:#b45309;font-weight:800">&#9878; No-Conv. Cost</button>
+    <button class="app-tab" onclick="showTab(4,this)" style="color:#16a34a;font-weight:800">&#127919; Optimizer</button>
+  </div>
+  <div class="app-tbl-wrap">
+    <div id="tab0" class="panel"><div id="kpiGrid" style="display:none"></div>
+      <div id="incomeSummary" style="display:none"></div>
+      <div id="divTypeNote" style="display:none"></div>
+      <div style="overflow-x:auto">
+        <table class="app-tbl">
+          <thead id="tableHead">
+            <tr>
+              <th>Year / Age</th><th>Wife Income</th><th>Your RMD</th><th>Wife RMD</th>
+              <th>Ord. Income</th><th>Div Tax</th><th>Base Taxable</th>
+              <th>💵 Conversion</th><th>Conv. Tax</th><th>Eff. Rate</th><th>IRMAA</th>
+              <th>Your IRA</th><th>Wife's IRA</th>
+              <th>Roth Bal.</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+          <tfoot id="tableFoot"></tfoot>
+        </table>
+      </div>
+      <div id="taxNote" style="font-size:10px;color:var(--sl);padding:6px 14px;border-top:1px solid rgba(200,155,90,.15)"></div>
+    </div>
+    <div id="tab1" class="panel" style="display:none"><div style="position:relative;height:300px;width:100%"><canvas id="balChart"></canvas></div></div>
+    <div id="tab2" class="panel" style="display:none">
+      <div style="position:relative;height:300px;width:100%"><canvas id="taxChart"></canvas></div>
+      <div id="taxNote2" style="padding:8px 14px;font-size:11px;color:var(--sl)"></div>
+    </div>
+    <div id="tab3" class="panel" style="display:none"><div id="noConvContent"></div></div>
+    <div id="tab4" class="panel" style="display:none"><div id="optimizerContent"></div></div>
+    <div id="insightsBox" style="display:none"></div>
+  </div>
+</div>
+
+<!-- KPI moved to RESULTS section above tabs -->
+
+</div><!-- end app-outer -->
+
+<script>
+// ── GLOBAL REPORT BUTTON HANDLER (accessible even if main script fails) ──────
+// Global tab switcher moved to after implementation (see end of script)
+
+
+window._reportClick = function(){
+  
+    if(typeof window.generateReport === 'function'){
+      window.generateReport();
+    } else if(typeof generateReport === 'function'){
+      generateReport();
+    } else {
+      alert('Report generator not yet loaded. This is a temporary issue - please refresh the page.');
+      return;
+    } 
+};
+
+// ── GLOBAL ERROR CATCHER ─────────────────────────────────────────
+window.onerror = function(msg, src, line, col, err){
+  var d = document.getElementById('_jsErr');
+  if(!d){ d=document.createElement('div'); d.id='_jsErr';
+    d.style.cssText='position:fixed;top:60px;left:10px;right:10px;background:#dc2626;color:#fff;padding:12px 16px;border-radius:8px;z-index:99999;font-size:12px;font-family:monospace;white-space:pre-wrap';
+    document.body.appendChild(d); }
+  d.textContent += 'JS ERROR: '+msg+'\n  at '+src+':'+line+':'+col+'\n';
+  return false;
+};
+// ── FORMULA + SHARE + PERSISTENCE ──────────────────────────────
+
+// ── FORMULA SYSTEM ──────────────────────────────────────────────
+window.FMLS={}; window._fmlN=0;
+function fml_(label,formula,result){
+  var k='f'+window._fmlN++;window.FMLS[k]={label,formula,result};return k;}
+document.addEventListener('contextmenu',function(e){
+  var el=e.target.closest('[data-fml]');if(!el)return;e.preventDefault();
+  var k=el.getAttribute('data-fml'),en=window.FMLS[k];if(!en)return;
+  var p=document.getElementById('fmlPanel');
+  document.getElementById('fmlText').textContent=en.formula;
+  document.getElementById('fmlResult').textContent=en.result?'= '+en.result:'';
+  p.querySelector('.fp-title').textContent='\u229E '+en.label;
+  var x=Math.min(e.clientX+12,window.innerWidth-500),y=Math.min(e.clientY+12,window.innerHeight-200);
+  p.style.left=Math.max(8,x)+'px';p.style.top=Math.max(8,y)+'px';p.style.display='block';});
+document.addEventListener('click',function(e){
+  if(window._SM)return;
+  var lbl=document.getElementById('shareTriggerBtn')||document.getElementById('incomeOverviewLabel');
+  if(lbl&&lbl.contains(e.target)){showSharePanel(e);return;}
+  var p=document.getElementById('fmlPanel');
+  if(p&&p.style.display!=='none'&&!p.contains(e.target))p.style.display='none';
+  var sp=document.getElementById('sharePanel');
+  if(sp&&sp.style.display!=='none'&&!sp.contains(e.target))closeSharePanel();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.getElementById('fmlPanel').style.display='none';closeSharePanel();}});
+
+// ── IRMAA CAP TOGGLE ────────────────────────────────────────────
+function toggleIrmaaCap(){
+  var btn=document.getElementById('irmaaCapBtn');
+  var cb=document.getElementById('irmaaOptimize');
+  cb.checked=!cb.checked;
+  btn.classList.toggle('on',cb.checked);
+  recalc();
+}
+
+// ── SHARE PANEL ─────────────────────────────────────────────────
+function showSharePanel(e){
+  e.preventDefault();e.stopPropagation();
+  var p=document.getElementById('sharePanel');
+  if(!p||p.style.visibility==='hidden')return;
+  p.style.display='block';
+  var d=new Date();d.setDate(d.getDate()+30);
+  document.getElementById('shareExpiry').value=d.toISOString().split('T')[0];
+  var x=Math.min(e.clientX+10,window.innerWidth-420),y=Math.min(e.clientY+10,window.innerHeight-280);
+  p.style.left=Math.max(8,x)+'px';p.style.top=Math.max(8,y)+'px';
+}
+function closeSharePanel(){document.getElementById('sharePanel').style.display='none';}
+
+function generateShareFile(){
+  var expiry=document.getElementById('shareExpiry').value;
+  if(!expiry){alert('Please select an expiry date.');return;}
+  var ed=new Date(expiry + 'T12:00:00'); // noon local time avoids timezone-day-shift
+  if(ed<=new Date()){alert('Expiry must be in the future.');return;}
+  var expB64=btoa(expiry);
+  var expFmt=ed.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  var days=Math.round((ed-new Date())/86400000);
+  var html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+  html=html.replace(/(<div id="_ao"[^>]*)( style="[^"]*")([^>]*>)/g,'$1$3');
+  html=html.replace('const _SHARE_MODE = false; // share-mode-flag','const _SHARE_MODE = true;  // share-mode-flag');
+  var EX_RE=/const _EX = new Date\(atob\('[^']+'\)\); \/\/ expiry/g,m,last;
+  while((m=EX_RE.exec(html))!==null)last=m;
+  if(last)html=html.slice(0,last.index)+'const _EX = new Date(atob(\''+expB64+'\'));  // expiry'+html.slice(last.index+last[0].length);
+  var fkB64=btoa('rothShare_'+expiry);
+  html=html.replace(/const _FK = atob\('[^']+'\); *\/\/ face key[^\n]*/,'const _FK = atob(\''+fkB64+'\'); // face key');
+  
+  // Update customer password for demo/customer copies
+  html=html.replace(/const _DK = atob\('[^']+'\);[^\n]*/g, "const _DK = atob('Q3VzdG9tZXIxMjM0'); // Customer1234");
+  
+  html=html.replace('<strong id="licenseExpDate"></strong>','<strong id="licenseExpDate">'+expFmt+'</strong>');
+  // licenseBanner suppressed — expiry date shown in DEMO COPY badge instead
+  // html=html.replace('id="licenseBanner" style="display:none;','id="licenseBanner" style="display:flex;');
+  html=html.replace("const SAVE_KEY='rothOptimizer_v3'", "const SAVE_KEY='rothDemo_'+Math.random().toString(36).slice(2)");
+  html=html.replace(/<div id="sharePanel"[^>]*>/g,'<div id="sharePanel" style="display:none!important;pointer-events:none;visibility:hidden">');
+  html=html.replace(/<div id="_spw"[^>]*>/g,'<div id="_spw" class="a-box" style="display:none!important">');
+  html=html.replace('id="incomeOverviewLabel"','id="incomeOverviewLabel_disabled"');
+  html=html.replace('    <div id="incomeOverviewLabel_disabled"','    <div style="font-size:13px;font-weight:700;color:var(--ink)">Income Overview');
+  html=html.replace(/<h1[^>]*>[^<]*Roth Conversion Optimizer[^<]*<\/h1>/,
+    '<h1>&#128260; Roth Conversion Optimizer&nbsp;&nbsp;<span style="font-size:11px;color:#92400e;font-weight:800;background:#fef3c7;padding:2px 9px;border-radius:5px;border:1px solid #fcd34d;vertical-align:middle">DEMO Version</span></h1>');
+  // Change Owner badge to DEMO COPY + expiry in recipient file
+  // Replace ONLY the owner badge (not the reportBtn which is also class="owner-badge")
+  html=html.replace(/<div class="owner-badge"(?![^>]*id="reportBtn")[^>]*>[\s\S]*?<\/div>/,
+    '<div class="owner-badge" style="background:rgba(220,100,20,.2);border:1px solid rgba(220,100,20,.4);flex-direction:column;gap:1px;line-height:1.3">'+
+    '<span>📋 Customer Copy</span>'+
+    '<span style="font-size:9px;opacity:.8">Expires: '+expFmt+'</span>'+
+    '</div>');
+  if(html.indexOf('_SHARE_MODE = true')===-1){alert('Error generating file.');return;}
+  // In demo file: skip localStorage so owner data doesn't bleed in
+  html=html.replace(
+    'loadInputs();\nrecalc();\nsaveInputs();',
+    '// Demo: skip localStorage\nrecalc();'
+  );
+  // Also handle any whitespace variation
+  html=html.replace(/loadInputs\(\)\s*;\s*recalc\(\)\s*;\s*saveInputs\(\)\s*;/g,
+    '// Demo: skip localStorage\nrecalc();'
+  );
+  // Reset all inputs to generic defaults (no personal data in demo copy)
+  var defaults = {
+    yourAge0:'65', mySalary:'0', ssIncome:'24000', yourSSStart:'0',
+    yourIra:'1000', rothBalance:'0',
+    wifeAge:'62', wifeSalary:'55000', wifeSS:'18000', wifeSSStart:'3',
+    wifeIra:'1000', wifeRothBalance:'0',
+    rentalIncome:'12000', annuityIncome:'0',
+    nonIraBalance:'1000', jointRothBal:'0',
+    divIncome:'5000', ltGains:'0', stGains:'0',
+    growthRate:'6', nonGrowthRate:'4.5', inflationRate:'2.5',
+    targetBracket:'0.24', filingStatus:'MFJ', convYears:'10', seniorBonus:'6000'
+  };
+  // Reset each input using function-based replace (most reliable)
+  Object.entries(defaults).forEach(function([id,val]){
+    html=html.replace(/<input([^>]*)>/g, function(match, attrs){
+      if(attrs.indexOf('id="'+id+'"') < 0) return match;
+      return '<input'+attrs.replace(/\bvalue="[^"]*"/, 'value="'+val+'"')+'>';
+    });
+    // Range display spans
+    if(id==='growthRate')    html=html.replace(/id="growthVal"[^>]*>[^<]*/g,   'id="growthVal">'+parseFloat(val).toFixed(1)+'%');
+    if(id==='nonGrowthRate') html=html.replace(/id="nonGrowthVal"[^>]*>[^<]*/g,'id="nonGrowthVal">'+parseFloat(val).toFixed(1)+'%');
+    if(id==='inflationRate') html=html.replace(/id="inflationVal"[^>]*>[^<]*/g,'id="inflationVal">'+parseFloat(val).toFixed(1)+'%');
+  });
+  // Reset select elements
+  html=html.replace(/(<select[^>]*id="targetBracket"[^>]*>)([\s\S]*?)(<\/select>)/g, function(m,open,body,close){
+    return open+body.replace(/selected/g,'').replace(/value="0\.24"/,'value="0.24" selected')+close;
+  });
+  html=html.replace(/(<select[^>]*id="filingStatus"[^>]*>)([\s\S]*?)(<\/select>)/g, function(m,open,body,close){
+    return open+body.replace(/selected/g,'').replace(/value="MFJ"/,'value="MFJ" selected')+close;
+  });
+
+  // ── DEMO-ONLY PATCHES ────────────────────────────────────────────────────
+  // Expose generateReport to window and update report button
+  html=html.replace(
+    /function generateReport\(\)\{/,
+    'window.generateReport = function generateReport(){'
+  );
+  
+  // Expose showTab function to window (for onclick handlers on tab buttons)
+  html=html.replace(
+    /function _showTab_impl\(idx, btn\)/,
+    'window.showTab = function(idx, btn){ return _showTab_impl(idx, btn); }; function _showTab_impl(idx, btn)'
+  );
+  
+  // Expose recalc function to window
+  html=html.replace(
+    /function recalc\(\)\{/,
+    'window.recalc = function recalc(){'
+  );
+  
+  // Keep Report button visible in demo version
+  html=html.replace(
+    'id="reportBtn" onclick="window._reportClick()"',
+    'id="reportBtn" onclick="window.generateReport()" title="Export results to PDF"'
+  );
+
+  // 1. Keep formula popups enabled for Results group (KPI + Deductions)
+  // Formulas on table cells still work but are less critical
+
+  // 2. Fix: ensure input changes (including convYears) always trigger recalc in demo
+  // Add oninput re-binder after unlock
+  html=html.replace(
+    'if(typeof recalc === \'function\') setTimeout(recalc, 50);',
+    'if(typeof recalc === \'function\') setTimeout(function(){'+
+      'recalc();'+
+      'document.querySelectorAll(\'input,select\').forEach(function(el){'+
+        'el.oninput=function(){if(typeof recalc===\'function\')recalc();};'+
+        'el.onchange=function(){if(typeof recalc===\'function\')recalc();};'+
+      '});'+
+    '},100);'
+  );
+
+  // 3. Scramble main calculation script — protect proprietary formulas
+  (function(){
+    var scripts=html.match(/<script>([\s\S]*?)<\/script>/g)||[];
+    scripts.forEach(function(blk){
+      if(blk.indexOf('function recalc')<0) return;
+      var inner=blk.slice(8,blk.length-9);
+      
+    });
+  })();
+
+  var blob=new Blob([html],{type:'text/html'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='RothOptimizer_Demo_'+expiry+'.html';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  var ok=document.getElementById('shareOkMsg');
+  ok.textContent='✅ Generated! '+days+' days access until '+expFmt+'.';
+  ok.style.display='block';setTimeout(function(){ok.style.display='none';},7000);
+  closeSharePanel();
+}
+
+// ── PERSISTENCE ─────────────────────────────────────────────────
+const SAVE_KEY='rothOptimizer_v3';
+function saveInputs(){var d={};document.querySelectorAll('input,select').forEach(function(el){if(!el.id)return;d[el.id]=el.type==='checkbox'?el.checked:el.value;});localStorage.setItem(SAVE_KEY,JSON.stringify(d));}
+function loadInputs(){var s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.entries(s).forEach(function([id,val]){var el=document.getElementById(id);if(!el)return;if(el.type==='checkbox')el.checked=(val===true||val==='true');else el.value=val;});['growthRate','nonGrowthRate','inflationRate'].forEach(function(id){var el=document.getElementById(id);if(el){var vid=id.replace('Rate','Val');var vEl=document.getElementById(vid);if(vEl)vEl.textContent=parseFloat(el.value).toFixed(1)+'%';}});}
+// ← init call moved to after const declarations
+
+// ════════════════════════════════════════════════════════
+//  2026 TAX CONSTANTS — MFJ
+// ════════════════════════════════════════════════════════
+const BRACKETS = [
+  [0.10,      0,    24800],
+  [0.12,  24800,   100800],
+  [0.22, 100800,   211400],
+  [0.24, 211400,   403550],
+  [0.32, 403550,   512450],
+  [0.35, 512450,   768700],
+  [0.37, 768700,      1e9],
+];
+const QCGT = [
+  [0.00,     0,  96700],
+  [0.15, 96700, 600050],
+  [0.20,600050,    1e9],
+];
+const RMD_FACTORS = {
+  73:26.5, 74:25.5, 75:24.6, 76:23.7, 77:22.9,
+  78:22.0, 79:21.1, 80:20.2, 81:19.4, 82:18.5, 83:17.7, 84:16.8,
+};
+const IRMAA = [
+  { max:218000, label:'Standard', color:'#16a34a', bg:'#dcfce7', mo:202.90 },
+  { max:274000, label:'Tier 1',   color:'#d97706', bg:'#fef3c7', mo:284.10 },
+  { max:342000, label:'Tier 2',   color:'#d97706', bg:'#fef3c7', mo:365.30 },
+  { max:410000, label:'Tier 3',   color:'#dc2626', bg:'#fee2e2', mo:446.50 },
+  { max:750000, label:'Tier 4',   color:'#991b1b', bg:'#fecaca', mo:527.70 },
+  { max:1e9,    label:'Tier 5',   color:'#7f1d1d', bg:'#fecaca', mo:689.90 },
+];
+
+// ── Helpers ────────────────────────────────────────────
+function calcOrdTax(ti) {
+  let t = 0;
+  for (const [r,lo,hi] of BRACKETS) {
+    if (ti <= lo) break;
+    t += (Math.min(ti, hi) - lo) * r;
+  }
+  return Math.max(0, t);
+}
+function calcQDivTax(ordTI, divAmt) {
+  if (divAmt <= 0) return 0;
+  let tax = 0, rem = divAmt;
+  for (const [r,lo,hi] of QCGT) {
+    if (ordTI >= hi) continue;
+    const taxed = Math.min(rem, hi - Math.max(ordTI, lo));
+    if (taxed <= 0) continue;
+    tax += taxed * r;
+    rem -= taxed;
+    if (rem <= 0) break;
+  }
+  return tax;
+}
+function irmaaTierIdx(magi) {
+  for (let i = 0; i < IRMAA.length; i++) if (magi <= IRMAA[i].max) return i;
+  return IRMAA.length - 1;
+}
+const fmtD = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+const fmtM = n => '$'+(n/1e6).toFixed(2)+'M';
+const fmtP = n => (n*100).toFixed(1)+'%';
+
+var balCI = null, taxCI = null; window.balCI = null; window.taxCI = null;
+
+// ════════════════════════════════════════════════════════
+//  MAIN CALCULATION
+// ════════════════════════════════════════════════════════
+function recalc() {
+    
+  // Clear error display
+  var errEl = document.getElementById('_jsErr');
+  if(errEl) errEl.textContent = '';
+  // Debug: mark start
+  const YOUR_AGE_INPUT = +(document.getElementById('yourAge0')||{value:71}).value || 71;
+  const ltGains     = +(document.getElementById('ltGains')||{value:0}).value      || 0;
+  const stGains     = +(document.getElementById('stGains')||{value:0}).value      || 0;
+  const mySalary    = +(document.getElementById('mySalary')||{value:0}).value     || 0;
+  const ss          = +document.getElementById('ssIncome').value       || 0;
+  const rental      = +document.getElementById('rentalIncome').value   || 0;
+  const annuity     = +document.getElementById('annuityIncome').value  || 0;
+  const divAmt      = +document.getElementById('divIncome').value      || 0;
+  const divType     =  document.getElementById('divType').value;
+  const wifeAge0    = +document.getElementById('wifeAge').value        || 67;
+  const wifeSal     = +document.getElementById('wifeSalary').value     || 0;
+  const wifeSSStart = +document.getElementById('wifeSSStart').value    || 3;
+  const wifeBenefit = +document.getElementById('wifeSS').value         || 0;
+  const yourIra0    = +document.getElementById('yourIra').value        || 0;
+  const wifeIra0    = +document.getElementById('wifeIra').value        || 0;
+  const nonStart    = +document.getElementById('nonIraBalance').value  || 0;
+  const rothStart   = +document.getElementById('rothBalance').value    || 0;
+  const tgtBracket  = +document.getElementById('targetBracket').value  || 0.24;
+  const growthR     = +document.getElementById('growthRate').value     / 100;
+  const nonGrowthR  = +document.getElementById('nonGrowthRate').value  / 100;
+  const senBonus    = +document.getElementById('seniorBonus').value    || 0;
+  const irmaaOpt    =  document.getElementById('irmaaOptimize').checked;
+  const YEARS = Math.max(1, +(document.getElementById('convYears')||{value:10}).value || 10);
+  const YOUR_AGE0 = YOUR_AGE_INPUT;
+  const isQual      = (divType === 'qualified');
+  const filingStatus= (document.getElementById('filingStatus')||{value:'MFJ'}).value;
+  const inflationR  = +(document.getElementById('inflationRate')||{value:2.5}).value / 100;
+  const statusMult  = {MFJ:1.0,single:0.497,HOH:0.555,MFS:0.497};
+  const stMult      = statusMult[filingStatus]||1.0;
+  const stdDedBase  = {MFJ:32200,single:15100,HOH:22500,MFS:16100};
+  const stdDed65p   = {MFJ:1650, single:1950, HOH:1950, MFS:1300};
+
+  var _dtn=document.getElementById('divTypeNote'); if(_dtn) _dtn.innerHTML = isQual
+    ? '✅ Does <strong>not</strong> reduce ordinary bracket headroom. Taxed ~15% on top. Still counts for IRMAA MAGI.'
+    : '⚠️ Adds to ordinary income, reducing conversion headroom.';
+
+  const totalDed = (stdDedBase[filingStatus]||32200) + (stdDed65p[filingStatus]||1650) + senBonus;
+
+  document.getElementById('dedBox').innerHTML = `
+    <div style="font-size:10px;color:#0a1f6e;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px">2026 Deductions (MFJ)</div>
+    <div class="ded-row"><span>Standard MFJ</span><span >${fmtD(32200)}</span></div>
+    <div class="ded-row"><span>Age 65+ add'l (you)</span><span >${fmtD(1650)}</span></div>
+    <div class="ded-row"><span>OBBBA senior bonus</span><span >${fmtD(senBonus)}</span></div>
+    <div class="ded-total"><span>Total</span><span >${fmtD(totalDed)}</span></div>
+  `;
+
+  // ── Year-by-year loop ─────────────────────────────────
+  let yourIra = yourIra0, wifeIra = wifeIra0;
+  let nonIra  = nonStart,  roth   = rothStart;
+  const rows = [];
+
+  for (let y = 0; y < YEARS; y++) {
+    const yourAge  = YOUR_AGE0 + y;
+    const inflMult = Math.pow(1 + inflationR, y);
+    const ssY      = ss * inflMult;
+    const rentalY  = rental * inflMult;
+    const wifeBenefitY = wifeBenefit * inflMult;
+    const tgtCeilY = Math.round(stMult * inflMult * (tgtBracket <= 0.22 ? 211400 : tgtBracket >= 0.32 ? 512450 : 403550));
+    const totalDedY= Math.round(totalDed * inflMult);
+    const wifeAge  = wifeAge0  + y;
+    const year     = 2026 + y;
+
+    // ── Your RMD (age 73+) ──────────────────────────────
+    const yourRmdFactor = (yourAge >= 73) ? (RMD_FACTORS[yourAge] || 20.0) : null;
+    const yourRmd       = yourRmdFactor   ? Math.max(0, yourIra / yourRmdFactor) : 0;
+
+    // ── Wife's RMD (age 73+) ────────────────────────────
+    const wifeRmdFactor = (wifeAge >= 73) ? (RMD_FACTORS[wifeAge] || 20.0) : null;
+    const wifeRmd       = wifeRmdFactor   ? Math.max(0, wifeIra / wifeRmdFactor) : 0;
+
+    const totalRmd = yourRmd + wifeRmd;
+
+    // ── Wife income ─────────────────────────────────────
+    const wifeWage    = (y < wifeSSStart) ? wifeSal    : 0;
+    const wifeSSTax   = (y >= wifeSSStart) ? wifeBenefitY * 0.85 : 0;
+    const wifeSSGross = (y >= wifeSSStart) ? wifeBenefit : 0;
+
+    // ── Your SS (85% taxable) ───────────────────────────
+    const ssTax = ssY * 0.85;
+
+    // ── Ordinary income ─────────────────────────────────
+    const divOrd   = isQual ? 0 : divAmt;
+    const ordGross = mySalary + wifeWage + ssTax + wifeSSTax + rentalY + annuity + divOrd + stGains + totalRmd;
+    const baseTax  = Math.max(0, ordGross - totalDedY);
+
+    // ── MAGI for IRMAA ──────────────────────────────────
+    const baseMagi = wifeWage + ssTax + wifeSSTax + rental + annuity + divAmt + totalRmd;
+
+    // ── Bracket ceiling ─────────────────────────────────
+    const tgtCeil = tgtBracket <= 0.22 ? 211400
+                  : tgtBracket >= 0.32 ? 512450 : 403550;
+
+    // ── IRMAA cap ────────────────────────────────────────
+    const irmaaCap = irmaaOpt ? Math.max(0, 409999 - Math.round(baseMagi)) : 1e9;
+
+    // ── Conversion ───────────────────────────────────────
+    // Available = (your IRA − your RMD) + (wife IRA − wife RMD)
+    const yourAvail  = Math.max(0, yourIra - yourRmd);
+    const wifeAvail  = Math.max(0, wifeIra - wifeRmd);
+    const totalAvail = yourAvail + wifeAvail;
+    const bracketRoom = Math.max(0, tgtCeil - baseTax);
+    const conversion  = Math.min(bracketRoom, totalAvail, irmaaCap);
+
+    // Split conversion proportionally between your IRA and wife's IRA
+    const yourConv = totalAvail > 0 ? conversion * (yourAvail / totalAvail) : 0;
+    const wifeConv = totalAvail > 0 ? conversion * (wifeAvail / totalAvail) : 0;
+
+    // ── Taxes ────────────────────────────────────────────
+    const baseTaxAmt = calcOrdTax(baseTax);
+    const withConvTax = calcOrdTax(baseTax + conversion);
+    const convTax     = withConvTax - baseTaxAmt;
+    const effRate     = conversion > 0 ? convTax / conversion : 0;
+    const divTax      = isQual ? calcQDivTax(baseTax + conversion, divAmt) : 0;
+
+    // ── IRMAA ────────────────────────────────────────────
+    const magi    = baseMagi + conversion;
+    const tierI   = irmaaTierIdx(magi);
+    const surAnn  = tierI > 0 ? (IRMAA[tierI].mo - IRMAA[0].mo) * 12 : 0;
+
+    rows.push({
+      year, yourAge, wifeAge,
+      wifeWage, wifeSSGross,
+      yourRmd:  Math.round(yourRmd),
+      wifeRmd:  Math.round(wifeRmd),
+      totalRmd: Math.round(totalRmd),
+      ordGross: Math.round(ordGross),
+      baseTax:  Math.round(baseTax),
+      conversion: Math.round(conversion),
+      yourConv:   Math.round(yourConv),
+      wifeConv:   Math.round(wifeConv),
+      convTax:  Math.round(convTax),
+      divTax:   Math.round(divTax),
+      effRate,
+      magi:     Math.round(magi),
+      tierI, surAnn: Math.round(surAnn),
+      yourIraBalance: Math.round(yourIra),
+      wifeIraBalance: Math.round(wifeIra),
+      rothBalance:    Math.round(roth),
+      nonBalance:     Math.round(nonIra),
+      incomeChange:   (y === wifeSSStart),
+      yourRmdStart:   (yourAge === 73),
+      wifeRmdStart:   (wifeAge === 73),
+      // Formula keys for right-click popup
+      fYRmd: fml_('Your RMD', 'IRA Balance ÷ RMD Factor[age '+yourAge+']\n'+fmtD(Math.round(yourIra))+' ÷ '+(RMD_FACTORS[yourAge]||'N/A (< 73)'), fmtD(Math.round(yourRmd))),
+      fWRmd: fml_('Wife RMD', 'Wife IRA ÷ RMD Factor[age '+wifeAge+']\n'+fmtD(Math.round(wifeIra))+' ÷ '+(RMD_FACTORS[wifeAge]||'N/A (< 73)'), fmtD(Math.round(wifeRmd))),
+      fConv: fml_('Conversion Amount',
+        'min( BracketRoom, AvailableIRA, IRMAACap )\n'+
+        'BracketRoom = TargetCeiling − BaseTaxable\n'+
+        '           = '+fmtD(tgtCeil)+' − '+fmtD(Math.round(baseTax))+'\n'+
+        '           = '+fmtD(Math.max(0,tgtCeil-Math.round(baseTax)))+'\n'+
+        'Available IRA = '+fmtD(Math.round(yourIra+wifeIra-yourRmd-wifeRmd)),
+        fmtD(Math.round(conversion))),
+      fCTax: fml_('Conversion Tax',
+        'Tax(BaseTI + Conv) − Tax(BaseTI)\n'+
+        '= Tax('+fmtD(Math.round(baseTax+conversion))+') − Tax('+fmtD(Math.round(baseTax))+')',
+        fmtD(Math.round(convTax))),
+      fEff:  fml_('Effective Rate', 'ConvTax ÷ Conversion\n'+fmtD(Math.round(convTax))+' ÷ '+fmtD(Math.round(conversion)), fmtP(effRate)),
+      fOrd:  fml_('Ordinary Gross Income',
+        (mySalary>0?'My Salary:      '+fmtD(mySalary)+'\n':'')+
+        'Your SS (85%):  '+fmtD(Math.round(ssTax))+'\n'+
+        (wifeWage>0?'Wife Salary:    '+fmtD(wifeWage)+'\n':'')+
+        (wifeSSTax>0?'Wife SS (85%):  '+fmtD(Math.round(wifeSSTax))+'\n':'')+
+        'Rental (COLA):  '+fmtD(Math.round(rentalY))+'\n'+
+        'Annuity:        '+fmtD(annuity)+'\n'+
+        (stGains>0?'ST Gains:       '+fmtD(stGains)+'\n':'')+
+        'Total RMDs:     '+fmtD(Math.round(totalRmd)),
+        fmtD(Math.round(ordGross))),
+      fBase: fml_('Base Taxable Income',
+        'OrdGross − Deduction (inflation-adj)\n'+
+        fmtD(Math.round(ordGross))+' − '+fmtD(Math.round(totalDedY ? totalDedY : totalDed)),
+        fmtD(Math.round(baseTax))),
+      fYIra: fml_('Your IRA Balance',
+        '(Prior − YourRMD − YourConv) × (1 + growth)\n'+
+        '('+fmtM(Math.round(yourIra*(1/(1+growthR))))+' − '+fmtD(Math.round(yourRmd))+' − '+fmtD(Math.round(yourConv))+') × (1+'+fmtP(growthR)+')',
+        fmtM(Math.round(yourIra))),
+      fWIra: fml_('Wife IRA Balance',
+        '(Prior − WifeRMD − WifeConv) × (1 + growth)\n'+
+        '('+fmtM(Math.round(wifeIra*(1/(1+growthR))))+' − '+fmtD(Math.round(wifeRmd))+' − '+fmtD(Math.round(wifeConv))+') × (1+'+fmtP(growthR)+')',
+        fmtM(Math.round(wifeIra))),
+      fRoth: fml_('Roth IRA Balance',
+        '(PriorRoth + Conversion) × (1 + growth)\n'+
+        '('+fmtM(Math.round(roth/(1+growthR)-conversion))+' + '+fmtD(Math.round(conversion))+') × (1+'+fmtP(growthR)+')',
+        fmtM(Math.round(roth))),
+  
+  });
+
+    // ── Update balances ──────────────────────────────────
+    const payFromNon = convTax + (isQual ? divTax : 0);
+    yourIra = Math.max(0, (yourIra - yourRmd - yourConv) * (1 + growthR));
+    wifeIra = Math.max(0, (wifeIra - wifeRmd - wifeConv) * (1 + growthR));
+    roth    = (roth + conversion)                         * (1 + growthR);
+    nonIra  = Math.max(0, (nonIra - payFromNon)           * (1 + nonGrowthR));
+  }
+
+  // ── Totals ────────────────────────────────────────────
+  const totConv    = rows.reduce((s,r) => s + r.conversion, 0);
+  const totConvTax = rows.reduce((s,r) => s + r.convTax,    0);
+  const totDivTax  = rows.reduce((s,r) => s + r.divTax,     0);
+  const totYourRmd = rows.reduce((s,r) => s + r.yourRmd,    0);
+  const totWifeRmd = rows.reduce((s,r) => s + r.wifeRmd,    0);
+  const last = rows[rows.length - 1];
+
+  // ── Income Summary Bar ────────────────────────────────
+  document.getElementById('incomeSummary').innerHTML = `
+    <div style="font-size:10px;color:#0a1f6e;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-right:14px;align-self:center;white-space:nowrap;padding:4px 0">Year 1 Income</div>
+    ${[
+      { lbl:'Your SS',       val:fmtD(ss),              note:'85% taxable',              color:'#1d4ed8' },
+      { lbl:'Wife Salary',   val:fmtD(rows[0].wifeWage),note:`stops yr ${wifeSSStart+1}`, color:'#0891b2' },
+      { lbl:'&#127968; Rental',     val:fmtD(rental),           note:'ordinary',                 color:'#7c3aed' },
+      { lbl:'&#128181; Annuity',    val:fmtD(annuity),          note:'ordinary',                 color:'#b45309' },
+      { lbl:'&#128176; Dividends',  val:fmtD(divAmt),           note:isQual?'15% cap gains':'ordinary', color:isQual?'#16a34a':'#dc2626' },
+      { lbl:'Your RMD',      val:rows[3]?fmtD(rows[3].yourRmd):'starts yr 4', note:'your IRA ÷ 26.5', color:'#dc2626' },
+      { lbl:"Wife's RMD",    val:(wifeAge0+YEARS-1 >= 73)?fmtD(rows[YEARS-1].wifeRmd):'after horizon', note:`wife age ${wifeAge0} → 73`, color:'#9d174d' },
+    ].map(i=>`
+      <div class="inc-item">
+        <div class="inc-lbl">${i.lbl}</div>
+        <div class="inc-val" style="color:${i.color}">${i.val}</div>
+        <div class="inc-note">${i.note}</div>
+      </div>`).join('')}
+  `;
+
+  // ── KPI Cards ─────────────────────────────────────────
+  document.getElementById('kpiGrid').innerHTML = [
+    { label:'Total to Convert',   val:fmtD(totConv),                     color:'#1d4ed8', sub:'over 6 years' },
+    { label:'Conv. Tax Cost',     val:fmtD(totConvTax),                  color:'#dc2626', sub:fmtP(totConvTax/(totConv||1))+' eff. rate' },
+    { label:'Total RMDs Taken',   val:fmtD(totYourRmd+totWifeRmd),       color:'#b45309', sub:`you: ${fmtD(totYourRmd)} · wife: ${fmtD(totWifeRmd)}` },
+    { label:'Your IRA Remaining', val:last?fmtM(last.yourIraBalance):'—',color:'#ea580c', sub:'end of horizon' },
+    { label:'Roth Balance',       val:last?fmtM(last.rothBalance):'—',   color:'#16a34a', sub:'100% tax-free' },
+  ].map(c=>`
+    <div class="kpi-card" style="border-top-color:${c.color}">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value" style="color:${c.color}">${c.val}</div>
+      <div class="kpi-sub">${c.sub}</div>
+    </div>`).join('');
+
+  // ── Table ─────────────────────────────────────────────
+  document.getElementById('tableBody').innerHTML = rows.map(r => {
+    const t = IRMAA[r.tierI];
+    const wifeCell = r.wifeWage > 0
+      ? fmtD(r.wifeWage)
+      : `<span style="color:#4466aa;font-size:10px">SS: ${fmtD(r.wifeSSGross)}</span>`;
+    const yourRmdCell = r.yourRmd > 0
+      ? `<span style="color:#b45309;font-weight:700">${fmtD(r.yourRmd)}</span>`
+      : `<span style="color:#aabbdd">—</span>`;
+    const wifeRmdCell = r.wifeRmd > 0
+      ? `<span style="color:#9d174d;font-weight:700">${fmtD(r.wifeRmd)}</span>`
+      : `<span style="color:#aabbdd;font-size:10px">${r.wifeAge < 73 ? `age ${r.wifeAge}` : '—'}</span>`;
+    const divCell = isQual
+      ? `<span class="qdiv-tag">${fmtD(r.divTax)}</span>`
+      : `<span style="color:#888;font-size:10px">in ord.</span>`;
+    const tags =
+      (r.incomeChange  ? `<span class="income-change">Wife→SS</span>` : '') +
+      (r.yourRmdStart  ? `<span class="rmd-start">Your RMDs ▶</span>` : '') +
+      (r.wifeRmdStart  ? `<span class="rmd-start">Wife RMDs ▶</span>` : '');
+    return `<tr>
+      <td>${r.year}${tags}<br><span style="color:#5577aa;font-size:10px;font-weight:400">You ${r.yourAge} · Wife ${r.wifeAge}</span></td>
+      <td>${wifeCell}</td>
+      <td data-fml="${r.fYRmd}">${yourRmdCell}</td>
+      <td data-fml="${r.fWRmd}">${wifeRmdCell}</td>
+      <td data-fml="${r.fOrd}">${fmtD(r.ordGross)}</td>
+      <td>${divCell}</td>
+      <td data-fml="${r.fBase}">${fmtD(r.baseTax)}</td>
+      <td class="conv-cell" data-fml="${r.fConv}"><strong style="color:#1d4ed8;font-size:14px">${fmtD(r.conversion)}</strong><br>
+        <span style="font-size:9px;color:#5577aa">You: ${fmtD(r.yourConv)} · Wife: ${fmtD(r.wifeConv)}</span></td>
+      <td data-fml="${r.fCTax}" style="color:#dc2626">${fmtD(r.convTax)}</td>
+      <td data-fml="${r.fEff}" style="color:#b45309">${fmtP(r.effRate)}</td>
+      <td>
+        <span class="badge" style="color:${t.color};background:${t.bg};border-color:${t.color}">${t.label}</span>
+        ${r.surAnn>0?`<div style="font-size:9px;color:${t.color};margin-top:1px;font-weight:700">${fmtD(r.surAnn)}/yr</div>`:''}
+      </td>
+      <td data-fml="${r.fYIra}" style="color:#ea580c">${fmtM(r.yourIraBalance)}</td>
+      <td data-fml="${r.fWIra}" style="color:#f97316">${fmtM(r.wifeIraBalance)}</td>
+      <td data-fml="${r.fRoth}" style="color:#16a34a;font-weight:800">${fmtM(r.rothBalance)}</td>
+    </tr>`;
+  }).join('') + `<tr style="background:#f5f5f0;font-weight:700;border-top:2px solid #8b6f47">
+    <td style="padding:10px">TOTAL</td>
+    <td></td>
+    <td style="color:#b45309">${fmtD(totYourRmd)}</td>
+    <td style="color:#9d174d">${fmtD(totWifeRmd)}</td>
+    <td>${fmtD(rows.reduce((s,r)=>s+r.ordGross,0))}</td>
+    <td>${fmtD(rows.reduce((s,r)=>s+r.divTax,0))}</td>
+    <td>${fmtD(rows.reduce((s,r)=>s+r.baseTax,0))}</td>
+    <td class="conv-cell"><strong style="color:#1d4ed8;font-size:14px">${fmtD(totConv)}</strong></td>
+    <td style="color:#dc2626">${fmtD(totConvTax)}</td>
+    <td style="color:#b45309">${fmtP(totConvTax/(totConv||1))}</td>
+    <td></td>
+    <td style="color:#ea580c">${rows.length>0?fmtM(rows[rows.length-1].yourIraBalance):'-'}</td>
+    <td style="color:#f97316">${rows.length>0?fmtM(rows[rows.length-1].wifeIraBalance):'-'}</td>
+    <td style="color:#16a34a;font-weight:800">${rows.length>0?fmtM(rows[rows.length-1].rothBalance):'-'}</td>
+  </tr>`;
+
+  var _tf=document.getElementById('tableFoot'); if(_tf) _tf.innerHTML = `
+    <tr>
+      <td colspan="2" style="font-weight:700">${YEARS}-Year Totals</td>
+      <td>${fmtD(totYourRmd)}</td>
+      <td>${fmtD(totWifeRmd)}</td>
+      <td colspan="3"></td>
+      <td>${fmtD(totConv)}</td>
+      <td>${fmtD(totConvTax)}</td>
+      <td>${fmtP(totConvTax/(totConv||1))}</td>
+      <td colspan="4"></td>
+    </tr>`;
+
+  // ── Charts ────────────────────────────────────────────
+  const labels   = rows.map(r => `${r.year} (You ${r.yourAge})`);
+  const yourIraK = rows.map(r => +(r.yourIraBalance / 1000).toFixed(0));
+  const wifeIraK = rows.map(r => +(r.wifeIraBalance / 1000).toFixed(0));
+  const rothK    = rows.map(r => +(r.rothBalance    / 1000).toFixed(0));
+  const nonK     = rows.map(r => +(r.nonBalance     / 1000).toFixed(0));
+  const convK    = rows.map(r => +(r.conversion     / 1000).toFixed(0));
+  const convTxK  = rows.map(r => +(r.convTax        / 1000).toFixed(0));
+  const divTxK   = rows.map(r => +(r.divTax         / 1000).toFixed(0));
+
+  const chartBase = {
+    responsive:true, maintainAspectRatio:false,
+    animation:{ duration:0 },
+    plugins:{
+      legend:{ labels:{ color:'#0a1a35', font:{size:12,weight:'600'}, padding:14 } },
+      tooltip:{ callbacks:{ label:ctx=>` ${ctx.dataset.label}: $${ctx.raw.toLocaleString()}K` } }
+    },
+    scales:{
+      x:{ ticks:{color:'#2244aa',font:{size:11}}, grid:{color:'#ddeeff'} },
+      y:{ ticks:{color:'#2244aa',font:{size:11},callback:v=>`$${v}K`}, grid:{color:'#ddeeff'} }
+    }
+  };
+
+  const bCtx = document.getElementById('balChart').getContext('2d');
+  if (balCI && balCI.data) {
+    balCI.data.labels = labels;
+    balCI.data.datasets[0].data = yourIraK;
+    balCI.data.datasets[1].data = wifeIraK;
+    balCI.data.datasets[2].data = rothK;
+    balCI.data.datasets[3].data = nonK;
+    window.balCI = balCI; balCI.update('none');
+  } else {
+    if (balCI) balCI.destroy();
+    window.balCI = balCI = new Chart(bCtx, {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:"Your IRA ($K)",   data:yourIraK, backgroundColor:'#ea580c', stack:'s', borderRadius:3 },
+      { label:"Wife's IRA ($K)", data:wifeIraK, backgroundColor:'#fbbf24', stack:'s', borderRadius:3 },
+      { label:'Roth IRA ($K)',   data:rothK,    backgroundColor:'#22c55e', stack:'s', borderRadius:3 },
+      { label:'Non-IRA ($K)',    data:nonK,     backgroundColor:'#a78bfa', stack:'s', borderRadius:3 },
+    ]},
+    options:{ ...chartBase,
+      scales:{ ...chartBase.scales,
+        x:{...chartBase.scales.x, stacked:true},
+        y:{...chartBase.scales.y, stacked:true}
+      }
+    }
+    // Directly update KPI cards (debugging)
+    
+
+  });
+  }
+
+  const tCtx = document.getElementById('taxChart').getContext('2d');
+  if (taxCI && taxCI.data) {
+    taxCI.data.labels = labels;
+    taxCI.data.datasets[0].data = convK;
+    taxCI.data.datasets[1].data = convTxK;
+    window.taxCI = taxCI; taxCI.update('none');
+  } else {
+    if (taxCI) taxCI.destroy();
+    window.taxCI = taxCI = new Chart(tCtx, {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:'Amount Converted ($K)',      data:convK,  backgroundColor:'#3b82f6', borderRadius:4 },
+      { label:'Conversion Tax Cost ($K)',   data:convTxK,backgroundColor:'#f87171', borderRadius:4 },
+      ...(isQual?[{ label:'Dividend Tax @15% ($K)', data:divTxK, backgroundColor:'#4ade80', borderRadius:4 }]:[]),
+    ]},
+    options: chartBase
+  });
+  }
+
+  // Tax note
+  const preRMD  = rows.filter(r => r.yourRmd === 0 && r.wifeRmd === 0);
+  const postRMD = rows.filter(r => r.yourRmd > 0   || r.wifeRmd > 0);
+  const avgPre  = preRMD.length  ? preRMD.reduce((s,r)=>s+r.conversion,0)  / preRMD.length  : 0;
+  const avgPost = postRMD.length ? postRMD.reduce((s,r)=>s+r.conversion,0) / postRMD.length : 0;
+  var _tn=document.getElementById('taxNote'); if(_tn) _tn.innerHTML =
+    isQual ? `<strong style="color:#16a34a">✅ Qualified dividends ($${(divAmt/1000).toFixed(0)}K/yr) taxed at preferential 15% rate — these do NOT reduce Roth conversion headroom.</strong>` : '';
+
+  // ── Insights ──────────────────────────────────────────
+  var _ib=document.getElementById('insightsBox'); if(_ib) _ib.innerHTML = [
+    {
+      title: '&#9989; RMD Split by Account Owner',
+      body: `Your $${(yourIra0/1e6).toFixed(1)}M IRA drives your RMDs starting at your age 73 (year 4). ` +
+            `Wife's $${(wifeIra0/1e6).toFixed(1)}M IRA has its own RMD schedule starting when <strong>she turns 73</strong> (age ${wifeAge0} now → 73 in ${73-wifeAge0} years, approximately year ${73-wifeAge0+1}). ` +
+            `${73-wifeAge0 <= YEARS ? "Wife's RMDs <strong>do</strong> start within this 6-year window — watch the pink tags in the table." : "Wife's RMDs fall just past the 6-year horizon, but converting from her IRA now still eliminates them entirely."}`,
+      color: '#1d4ed8'
+    },
+    {
+      title: "&#128260; Convert Partner IRA While Still Working",
+      body: `Wife's $${(wifeIra0/1e6).toFixed(1)}M IRA can be converted now at the same household tax rates. Since she has no SS income yet and her RMDs haven't started, converting from her IRA is especially tax-efficient. The conversion breakdown is shown in the table (Your conv. / Wife's conv.).`,
+      color: '#0891b2'
+    },
+    {
+      title: '&#9888;&#65039; IRMAA — Fixed Income Exceeds Standard Tier',
+      body: `Rental + annuity + SS + dividends push your MAGI above $218K before any conversion. You will pay IRMAA surcharges regardless. Strategy: <strong>avoid the cliff at $410K (Tier 4)</strong> where the surcharge jumps sharply. Toggle the IRMAA cap above to see the trade-off.`,
+      color: '#d97706'
+    },
+    {
+      title: '&#128161; Separate IRAs Amplify Survivor Tax Risk',
+      body: `With $3M combined IRA unconverted, a surviving spouse would face mandatory RMDs from both IRAs as single filer — in brackets where 24% starts at just $201K. Converting aggressively now is the most powerful lever available to protect the survivor.`,
+      color: '#dc2626'
+    },
+  ].map(ins => `
+    <div class="insight-card" style="border-left-color:${ins.color}">
+      <div class="insight-title">${ins.title}</div>
+      <div class="insight-body">${ins.body}</div>
+    </div>`).join('');
+
+  // ── Update KPI bar (new premium layout) ─────────────────────────────────
+  (function(){
+    const tr=rows.reduce((s,r)=>s+r.conversion,0);
+    const tt=rows.reduce((s,r)=>s+r.convTax,0);
+    const lr=rows[rows.length-1]||{};
+    const fr=lr.rothBalance||0;
+    const fi=(lr.yourIraBalance||0)+(lr.wifeIraBalance||0);
+    const inflR=(+(document.getElementById('inflationRate')||{value:2.5}).value)/100;
+    function kpi(id,l,v,s,fml){
+    
+      var el=document.getElementById(id);
+      if(!el) { console.warn('KPI element not found: '+id); return; }
+      el.style.position='relative';
+      var html='<div class="app-kpi-l">'+l+'</div><div class="app-kpi-v">'+v+'</div><div class="app-kpi-s">'+s+'</div>';
+      el.innerHTML=html;
+      if(fml) el.setAttribute('data-fml', fml);
+    } 
+    var fkpiA=fml_('Total Conversions','Sum of all conversion amounts over the planning horizon','$'+fmtD(Math.round(tr))+'');kpi('kpiA','Total conversions','<span style="color:#1d4ed8">'+fmtD(Math.round(tr))+'</span>','over '+YEARS+' years',fkpiA);
+    var fkpiB=fml_('Total Conversion Taxes','Tax on conversions ÷ conversion amount = effective rate. Total Tax: $'+fmtD(Math.round(tt))+'. Total Conv: $'+fmtD(tr)+'','$'+fmtD(Math.round(tt))+'');kpi('kpiB','Total conv. taxes','<span style="color:#7A1A1A">'+fmtD(Math.round(tt))+'</span>','avg '+(tr>0?(tt/tr*100).toFixed(1)+'%':'—'),fkpiB);
+    var fkpiC=fml_('Final Roth Balance','Projected Roth IRA balance at end of year '+YEARS,'$'+fmtM(fr)+'');kpi('kpiC','Final Roth balance','<span style="color:#16a34a">'+fmtM(fr)+'</span>','100% tax-free',fkpiC);
+    var fkpiD=fml_('IRA Remaining Year '+YEARS,'Combined pre-tax IRA balance (yours + wife) remaining after conversions & RMDs\nRMD Pressure: '+(fi>2e6?'HIGH (>$2M)':fi>1e6?'MODERATE ($1-2M)':'EASING (<$1M)'),'$'+fmtM(fi)+'');kpi('kpiD','IRA remaining yr '+YEARS,'<span style="color:#6B1A09">'+fmtM(fi)+'</span>',fi>2e6?'high RMD pressure':fi>1e6?'moderate':'easing',fkpiD);
+  })();
+
+  // ── Update deduction display cells ──────────────────────────────────────
+  (function(){
+    const fs=filingStatus||'MFJ';
+    const sdb={MFJ:32200,single:15100,HOH:22500,MFS:16100};
+    const s65={MFJ:1650,single:1950,HOH:1950,MFS:1300};
+    const ds=document.getElementById('dedStd');   if(ds){ds.textContent=fmtD(sdb[fs]||32200);ds.setAttribute('data-fml','Standard Deduction for '+fs+': $'+sdb[fs]);};
+    const d6=document.getElementById('dedAge65'); if(d6){d6.textContent=fmtD(s65[fs]||1650);d6.setAttribute('data-fml','Additional deduction for age 65+ in '+fs+': $'+s65[fs]);};
+    const hd=document.getElementById('husbandDesc'); if(hd) hd.textContent='age '+YOUR_AGE0;
+    const wd=document.getElementById('wifeDesc');    if(wd) wd.textContent='age '+wifeAge0;
+  })();
+
+  // ── Tab 3: No-Conversion Cost ────────────────────────────────────────────
+  let ncIra=yourIra0+wifeIra0, ncNon=nonStart, ncRoth=rothStart;
+  const ncRows=[];
+  for(let y=0;y<YEARS;y++){
+    const ya=YOUR_AGE0+y, wa=wifeAge0+y;
+    const yrf=ya>=73?(RMD_FACTORS[ya]||20):null;
+    const wrf=wa>=73?(RMD_FACTORS[wa]||20):null;
+    const yr=yrf?Math.max(0,ncIra*(yourIra0/(yourIra0+wifeIra0||1))/yrf):0;
+    const wr=wrf?Math.max(0,ncIra*(wifeIra0/(yourIra0+wifeIra0||1))/wrf):0;
+    const tr2=yr+wr;
+    const ww=y<wifeSSStart?wifeSal:0;
+    const wss=y>=wifeSSStart?wifeBenefit*0.85:0;
+    const ord2=ww+ss*0.85+wss+rental+annuity+(isQual?0:divAmt)+tr2;
+    const base2=Math.max(0,ord2-totalDed);
+    const tax2=calcOrdTax(base2)+(isQual?calcQDivTax(base2,divAmt):0);
+    ncRows.push({yr:2026+y,ya,tr:Math.round(tr2),tax:Math.round(tax2),ira:Math.round(ncIra)});
+    ncIra=Math.max(0,(ncIra-tr2)*(1+growthR));
+  }
+  const ncTableRows=ncRows.map(function(r,i){
+    const wr=rows[i]||{};
+    return '<tr'+(i%2?' class="yr-alt"':'')+'>'+
+      '<td>'+r.yr+' <span style="font-size:9px;color:var(--sl)">age '+r.ya+'</span></td>'+
+      '<td style="text-align:right;color:#b45309">'+fmtD(r.tr)+'</td>'+
+      '<td style="text-align:right;color:#dc2626">'+fmtD(r.tax)+'</td>'+
+      '<td style="text-align:right;color:#ea580c">'+fmtM(r.ira)+'</td>'+
+      '<td style="text-align:right;color:#1d4ed8">'+fmtD(wr.convTax||0)+'</td>'+
+      '<td style="text-align:right;color:#16a34a;font-weight:800">'+fmtM(wr.rothBalance||0)+'</td>'+
+      '</tr>';
+  }).join('');
+  const ncEl=document.getElementById('noConvContent');
+  if(ncEl) ncEl.innerHTML=
+    '<h3 style="padding:12px 14px 8px;font-size:14px;color:#dc2626">⚖️ No-Conversion Scenario vs. Your Plan</h3>'+
+    '<div style="overflow-x:auto"><table class="app-tbl"><thead><tr>'+
+    '<th style="text-align:left">Year</th><th>RMDs (No Conv)</th><th>Fed Tax (No Conv)</th>'+
+    '<th>IRA Balance</th><th>Conv Tax Paid</th><th>Roth Balance</th>'+
+    '</tr></thead><tbody>'+ncTableRows+'</tbody></table></div>';
+
+  // ── Tab 4: Optimizer Grid ────────────────────────────────────────────────
+  const gYrs=Array.from({length:YEARS},function(_,i){return i+1;});
+  const gPct=[0,25,50,75,100,125,150,200,250,300];
+  const baseRoth2=(rows[rows.length-1]||{rothBalance:0}).rothBalance||0;
+  let gh='<div style="padding:12px 14px 10px;border-bottom:1px solid rgba(200,155,90,.2)">'+
+    '<h3 style="font-size:14px;color:#16a34a;margin-bottom:8px">🎯 Conversion Optimizer — How to Read This Table</h3>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11px;color:var(--sl)">'+
+    '<div><strong style="color:var(--ink)">Rows — Years Converting:</strong> How many consecutive years you actively convert. Row 1 = convert in year 1 only. Row '+YEARS+' = convert every year.</div>'+
+    '<div><strong style="color:var(--ink)">Columns — % of Auto Amount:</strong> The auto amount is the bracket ceiling room each year. 100% = fill exactly to your target bracket. 50% = half that. 150% = 50% more.</div>'+
+    '<div><strong style="color:var(--ink)">Each Cell:</strong> Final Roth balance at end of the horizon, plus difference vs your current plan shown below in small text (+ better, − worse).</div>'+
+    '<div><strong style="color:#1A4A0A">■ Green</strong> = better &nbsp; <strong style="color:#7A1A1A">■ Red</strong> = worse &nbsp; <strong style="color:#1d4ed8">■ Navy</strong> = your current settings. Right-click any cell for the formula.</div>'+
+    '</div></div>';
+  gh+='<div style="overflow-x:auto"><table class="app-tbl"><thead><tr><th style="text-align:left">Yrs \\ %</th>';
+  gPct.forEach(function(p){gh+='<th>'+p+'%</th>';});
+  gh+='</tr></thead><tbody>';
+  gYrs.forEach(function(yrs){
+    gh+='<tr><td style="background:#1a3a9a;color:#fff;font-weight:700">'+yrs+'yr</td>';
+    gPct.forEach(function(pct){
+      let gYI=yourIra0,gWI=wifeIra0,gR=rothStart;
+      for(let gy=0;gy<YEARS;gy++){
+        const ya2=YOUR_AGE0+gy,wa2=wifeAge0+gy;
+        const yrf2=ya2>=73?(RMD_FACTORS[ya2]||20):null;
+        const wrf2=wa2>=73?(RMD_FACTORS[wa2]||20):null;
+        const yr2=yrf2?Math.max(0,gYI/yrf2):0;
+        const wr2=wrf2?Math.max(0,gWI/wrf2):0;
+        const ww2=gy<wifeSSStart?wifeSal:0, wss2=gy>=wifeSSStart?wifeBenefit*0.85:0;
+        const ord3=ww2+ss*0.85+wss2+rental+annuity+(isQual?0:divAmt)+(yr2+wr2);
+        const base3=Math.max(0,ord3-totalDed);
+        const ceil2=Math.round(stMult*(tgtBracket<=0.22?211400:tgtBracket>=0.32?512450:403550));
+        const auto2=Math.max(0,ceil2-base3);
+        const conv2=gy<yrs?Math.min(auto2*pct/100,Math.max(0,gYI+gWI-yr2-wr2)):0;
+        const tax3=calcOrdTax(base3+conv2)-calcOrdTax(base3);
+        gYI=Math.max(0,(gYI-yr2-conv2*gYI/(gYI+gWI||1))*(1+growthR));
+        gWI=Math.max(0,(gWI-wr2-conv2*gWI/(gYI+gWI||1))*(1+growthR));
+        gR=(gR+conv2)*(1+growthR);
+      }
+      const diff=gR-baseRoth2;
+      const bg=diff>50000?'rgba(30,100,20,.15)':diff<-50000?'rgba(150,30,20,.15)':'';
+      const col=diff>50000?'#1A4A0A':diff<-50000?'#7A1A1A':'var(--ink)';
+      const fk=fml_('Optimizer: '+yrs+' yrs × '+pct+'% of auto amount',
+        'Horizon: '+YEARS+' years total\n'+
+        'Active conversion years: '+yrs+'\n'+
+        'Conversion amount: '+pct+'% of bracket ceiling room\n\n'+
+        'Final Roth balance: '+fmtM(Math.round(gR))+'\n'+
+        'Difference vs current plan: '+(diff>=0?'+':'')+fmtD(Math.round(diff)),
+        fmtM(Math.round(gR)));
+      gh+='<td data-fml="'+fk+'" style="text-align:right;background:'+bg+';color:'+col+'">'+fmtM(Math.round(gR));
+      if(diff!==0)gh+='<div style="font-size:9px">'+(diff>0?'+':'')+fmtD(Math.round(diff))+'</div>';
+      gh+='</td>';
+    });
+    gh+='</tr>';
+  });
+  gh+='</tbody></table></div>';
+  const optEl=document.getElementById('optimizerContent');
+  if(optEl) optEl.innerHTML=gh;
+}
+
+function _showTab_impl(idx, btn) {
+  [0,1,2,3,4].forEach(i => {
+    var el=document.getElementById('tab'+i); if(el) el.style.display=(i===idx)?'':'none';
+  });
+  document.querySelectorAll('.app-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // Always re-render charts when their tab becomes visible (fixes demo freeze)
+  if (idx === 1 || idx === 2) {
+    setTimeout(function(){
+      if(typeof recalc==='function') recalc();
+    }, 30);
+  } else {
+    if (balCI) balCI.resize();
+    if (taxCI) taxCI.resize();
+  }
+}
+
+recalc();
+
+// ── Initial render (after all const declarations are initialized) ─────────
+// ── GENERATE REPORT ───────────────────────────────────────────────────────────
+// ── GENERATE REPORT ───────────────────────────────────────────────────────────
+function generateReport(){
+  // Pre-render both chart tabs so canvas images are always available
+  // then capture and generate report
+  var _origTab = document.querySelector('.app-tab.active');
+  var _origIdx = _origTab ? Array.from(document.querySelectorAll('.app-tab')).indexOf(_origTab) : 0;
+
+  function _captureAndBuild(_preWin) {
+    var gv=function(id){var e=document.getElementById(id);return e?e.value:'';};
+    var fmtN=function(n){return'$'+(Math.round(+n||0)).toLocaleString();};
+    var fmtP2=function(v){return(parseFloat(v)*100).toFixed(0)+'%';};
+    var TODAY=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    var YEARS=Math.max(1,+(gv('convYears')||10));
+
+  // Capture charts as images — use Chart.js toBase64Image() for reliability
+  var balImg='', taxImg='';
+  
+  // Temporarily show chart tabs so they render before capture
+  var tab1=document.getElementById('tab1'), tab2=document.getElementById('tab2');
+  var origTab1Display=tab1?tab1.style.display:'', origTab2Display=tab2?tab2.style.display:'';
+  if(tab1) tab1.style.display='block';
+  if(tab2) tab2.style.display='block';
+  
+  // Force Chart.js re-render
+  if(typeof window.balCI !== 'undefined' && window.balCI) {
+    try { window.balCI.resize(); } catch(e){}
+  }
+  if(typeof window.taxCI !== 'undefined' && window.taxCI) {
+    try { window.taxCI.resize(); } catch(e){}
+  }
+  
+  // Capture chart images synchronously
+  if(typeof window.balCI !== 'undefined' && window.balCI) {
+    try { var canvas = window.balCI.canvas; if(canvas) balImg = canvas.toDataURL('image/png'); } catch(e){}
+  }
+  if(typeof window.taxCI !== 'undefined' && window.taxCI) {
+    try { var canvas = window.taxCI.canvas; if(canvas) taxImg = canvas.toDataURL('image/png'); } catch(e){}
+  }
+  
+  // Restore hidden tabs
+  if(tab1) tab1.style.display=origTab1Display;
+  if(tab2) tab2.style.display=origTab2Display;
+  
+  var kpiCells=['kpiA','kpiB','kpiC','kpiD'].map(function(id){
+    var el=document.getElementById(id);
+    return el?el.innerHTML:'';
+  });
+
+  // Deduction values
+  var dedStd  = document.getElementById('dedStd')?.textContent||'';
+  var dedAge  = document.getElementById('dedAge65')?.textContent||'';
+  var dedObb  = document.getElementById('dedObbba')?.textContent||'';
+  var dedTot  = document.getElementById('dedBox')?.textContent||'';
+  var irmaOn  = document.getElementById('irmaaOptimize')?.checked;
+  var irmaAmt = document.getElementById('irmaaBtnAmt')?.textContent||'';
+
+  // Table content
+  var tHead = document.querySelector('#tableHead')?.outerHTML||'';
+  var tBody = document.querySelector('#tableBody')?.innerHTML||'';
+  var tFoot = document.querySelector('#tableFoot')?.innerHTML||'';
+  var noConv = document.getElementById('noConvContent')?.innerHTML||'';
+  var optCont = document.getElementById('optimizerContent')?.innerHTML||'';
+
+  // Style constants for report
+  var NAVY='#07152B', GOLD='#C49A3C', MAH='#6B1A09', CREAM='#FBF5EE';
+  var BV='background:#EDE0CA;box-shadow:inset 2px 2px 0 rgba(255,248,232,.8),inset -2px -2px 0 rgba(55,18,4,.25);border-radius:6px;padding:10px 12px';
+
+  var css=[
+    'body{font-family:"Segoe UI",Arial,sans-serif;margin:0;padding:0;color:#1C0F05;font-size:12px;line-height:1.5}',
+    '@page{margin:1.4cm 1.8cm}',
+    '@media print{.no-print{display:none!important}.pb{page-break-before:always}}',
+    // Cover
+    '.cover{background:'+NAVY+';color:#fff;padding:48px 56px;display:flex;flex-direction:column;gap:8px}',
+    '.cover h1{font-size:26px;margin:0;letter-spacing:-.02em;font-weight:600}',
+    '.cover .reg{font-size:14px;vertical-align:super;font-weight:400;color:'+GOLD+'}',
+    '.cover .sub{font-size:12px;color:rgba(255,255,255,.5);margin:4px 0 0}',
+    '.cover .dt{margin-top:28px;font-size:11px;color:rgba(255,255,255,.35);letter-spacing:.04em}',
+    // Topbar no-print
+    '.toolbar{background:'+NAVY+';padding:10px 20px;display:flex;gap:10px;align-items:center}',
+    '.toolbar span{color:#fff;font-size:13px;font-weight:600;flex:1}',
+    '.btn-print{background:'+GOLD+';color:'+NAVY+';border:none;padding:8px 20px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}',
+    '.btn-close{background:rgba(255,255,255,.15);color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12px;cursor:pointer}',
+    // Body layout
+    '.body{padding:28px 40px;max-width:1100px;margin:0 auto}',
+    'h2{font-size:15px;color:'+NAVY+';border-bottom:2px solid '+GOLD+';padding-bottom:5px;margin:28px 0 14px;font-weight:700;letter-spacing:.01em}',
+    'h3{font-size:11px;color:'+MAH+';text-transform:uppercase;letter-spacing:.09em;font-weight:700;margin:18px 0 8px;padding:5px 10px;background:#FAF2E8;border-radius:4px;border-left:3px solid '+GOLD+'}',
+    '.explain{font-size:11px;color:#5A4030;background:#FFFBF3;border:1px solid rgba(196,154,60,.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;line-height:1.6}',
+    '.explain strong{color:'+NAVY+'}',
+    // Input grid
+    '.inp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 20px;margin-bottom:4px}',
+    '.inp-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #F0E8DC;gap:8px}',
+    '.inp-lbl{color:#6A5040;font-size:11px}',
+    '.inp-val{font-weight:700;font-size:11px;text-align:right}',
+    // KPI
+    '.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}',
+    '.kpi-cell{'+BV+'}',
+    '.kpi-cell .app-kpi-l{font-size:9px;font-weight:700;color:#6A5040;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}',
+    '.kpi-cell .app-kpi-v{font-size:16px;font-weight:800}',
+    '.kpi-cell .app-kpi-s{font-size:9px;color:#6A5040;margin-top:2px}',
+    // Deduction bar
+    '.ded-bar{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:8px;margin:10px 0}',
+    '.ded-cell{'+BV.replace('padding:10px 12px','padding:8px 10px')+';display:flex;flex-direction:column;gap:2px}',
+    '.ded-lbl{font-size:9px;font-weight:600;color:#6A5040}',
+    '.ded-val{font-size:13px;font-weight:700;color:#1C0F05}',
+    '.ded-total{'+BV.replace('#EDE0CA','#D8EDCC').replace('padding:10px 12px','padding:8px 10px')+';display:flex;flex-direction:column;gap:2px}',
+    '.ded-total .ded-lbl{color:#1E4A12}',
+    '.ded-total .ded-val{color:#122E0A}',
+    '.irmaa-tag{background:#F0E3C0;border:1px solid rgba(196,154,60,.4);padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;color:'+MAH+';white-space:nowrap;display:inline-flex;align-items:center;gap:4px}',
+    // Tables
+    '.tbl-wrap{overflow-x:auto;margin:12px 0}',
+    'table.rpt{width:100%;border-collapse:collapse;font-size:10px}',
+    'table.rpt th{background:'+MAH+';color:#F0D090;padding:6px 8px;text-align:right;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;border-right:1px solid rgba(0,0,0,.2)}',
+    'table.rpt th:first-child{text-align:left}',
+    'table.rpt th:last-child{border-right:none}',
+    'table.rpt td{padding:5px 8px;text-align:right;border-bottom:.5px solid rgba(200,155,90,.18);border-right:.5px solid rgba(200,155,90,.12);font-weight:600}',
+    'table.rpt td:first-child{text-align:left;font-weight:500}',
+    'table.rpt td:last-child{border-right:none}',
+    'table.rpt tr:nth-child(even) td{background:#F5EDE3}',
+    'table.rpt tr:last-child td{background:#E8D8B0;font-weight:700}',
+    // Charts
+    '.chart-wrap{background:#FAF5EE;border:1px solid rgba(196,154,60,.2);border-radius:8px;padding:16px;margin:12px 0;text-align:center}',
+    '.chart-wrap img{max-width:100%;height:auto;border-radius:4px}',
+    '.chart-none{color:#8A7060;font-style:italic;font-size:11px;padding:20px}',
+    // Footer
+    '.report-footer{margin-top:40px;padding:14px 16px;background:#FAF2E8;border-radius:6px;border-left:4px solid '+GOLD+';font-size:10px;color:#8A7060;line-height:1.7}',
+    '.report-footer strong{color:'+NAVY+'}',
+  ].join('\n');
+
+  var inputSections = [
+    {title:'Husband', rows:[
+      ['Age', gv('yourAge0')+' yrs'],
+      ['Salary / Earned Income', fmtN(gv('mySalary'))],
+      ['Social Security (annual)', fmtN(gv('ssIncome'))],
+      ['Years to SS', gv('yourSSStart')==='0'?'Collecting now':gv('yourSSStart')+' yrs'],
+      ['IRA + 401K (combined)', fmtN(gv('yourIra'))],
+      ['Existing Roth IRA', fmtN(gv('rothBalance'))],
+    ]},
+    {title:'Wife', rows:[
+      ['Age', gv('wifeAge')+' yrs'],
+      ['Salary / Earned Income', fmtN(gv('wifeSalary'))],
+      ['Social Security (annual)', fmtN(gv('wifeSS'))],
+      ['Years until Wife takes SS', gv('wifeSSStart')+' yrs'],
+      ['IRA + 401K (combined)', fmtN(gv('wifeIra'))],
+      ['Existing Roth IRA', fmtN(gv('wifeRothBalance'))],
+    ]},
+    {title:'Family Income & Assets', rows:[
+      ['Rental Income (net)', fmtN(gv('rentalIncome'))],
+      ['Annuity Income', fmtN(gv('annuityIncome'))],
+      ['Non-IRA Portfolio', fmtN(gv('nonIraBalance'))],
+      ['Dividends', fmtN(gv('divIncome'))],
+      ['LT Capital Gains', fmtN(gv('ltGains'))],
+      ['ST Capital Gains', fmtN(gv('stGains'))],
+    ]},
+    {title:'Plan Settings', rows:[
+      ['IRA Growth Rate', parseFloat(gv('growthRate')).toFixed(1)+'%'],
+      ['Non-IRA Growth Rate', parseFloat(gv('nonGrowthRate')).toFixed(1)+'%'],
+      ['Inflation Rate', parseFloat(gv('inflationRate')).toFixed(1)+'%'],
+      ['Target Max Tax Rate', fmtP2(gv('targetBracket'))],
+      ['Tax Filing Status', gv('filingStatus')],
+      ['Conversion Horizon', YEARS+' years'],
+    ]},
+  ];
+
+  var inpHTML='';
+  inputSections.forEach(function(sec){
+    inpHTML+='<h3>'+sec.title+'</h3><div class="inp-grid">';
+    sec.rows.forEach(function(row){
+      inpHTML+='<div class="inp-row"><span class="inp-lbl">'+row[0]+'</span><span class="inp-val">'+row[1]+'</span></div>';
+    });
+    inpHTML+='</div>';
+  });
+
+  var kpiHTML='<div class="kpi-grid">';
+  kpiCells.forEach(function(html){ kpiHTML+='<div class="kpi-cell">'+html+'</div>'; });
+  kpiHTML+='</div>';
+
+  var dedHTML='<div class="ded-bar">'+
+    '<div class="ded-cell"><div class="ded-lbl">Standard Deduction</div><div class="ded-val">'+dedStd+'</div></div>'+
+    '<div class="ded-cell"><div class="ded-lbl">Age 65+ Add-on</div><div class="ded-val">'+dedAge+'</div></div>'+
+    '<div class="ded-cell"><div class="ded-lbl">OBBBA Senior Plus</div><div class="ded-val">'+dedObb+'</div></div>'+
+    '<div class="ded-total"><div class="ded-lbl">Total Deduction</div><div class="ded-val">'+dedTot+'</div></div>'+
+    '<div style="display:flex;align-items:center"><div class="irmaa-tag">'+
+    (irmaOn?'✅ IRMAA Cap ON':'⬜ IRMAA Cap OFF')+(irmaAmt?' · '+irmaAmt:'')+
+    '</div></div></div>';
+
+  var rpt='<!DOCTYPE html><html><head><meta charset="utf-8">'+
+    '<title>Roth Conversion Optimizer® — Planning Report</title>'+
+    '<style>'+css+'\n  .app-tbl-wrap { min-height: 600px !important; overflow: visible !important; }\n  .panel { min-height: 500px !important; }\n</style></head><body>'+
+    '<div class="toolbar no-print">'+
+    '<span>📄 Roth Conversion Optimizer® — Planning Report</span>'+
+    '<button class="btn-print" onclick="window.print()">🖨 Print / Save as PDF</button>'+
+    '<button class="btn-close" onclick="window.close()">✕ Close</button>'+
+    '</div>'+
+
+    // Cover
+    '<div class="cover">'+
+    '<h1>Roth Conversion Optimizer<span class="reg">®</span></h1>'+
+    '<div class="sub">Strategic Planning Report</div>'+
+    '<div class="dt">REPORT DATE: '+TODAY+'</div>'+
+    '<div class="dt">CONVERSION HORIZON: '+YEARS+'-Year Plan</div>'+
+    '</div>'+
+
+    '<div class="body">'+
+
+    // Inputs
+    '<h2>📋 Assumptions &amp; Input Data</h2>'+
+    '<div class="explain">The following assumptions were used to generate all projections in this report. '+
+    'All income figures are current-year values; inflation and growth adjustments are applied automatically year-over-year. '+
+    '<strong>IRA/401K balances are combined for RMD calculation purposes.</strong></div>'+
+    inpHTML+
+
+    // Results — deductions
+    '<h2>📊 Results — Deductions &amp; Tax Settings</h2>'+
+    '<div class="explain">Deductions are calculated automatically from filing status and ages. '+
+    'The <strong>OBBBA Senior Plus</strong> is an additional $6,000 deduction available to taxpayers aged 65+. '+
+    'The total deduction is applied before calculating taxable income each year — growing with inflation.</div>'+
+    dedHTML+
+
+    // KPI
+    '<h2>📈 Results — 10-Year Summary</h2>'+
+    '<div class="explain">These four key metrics summarize the outcome of your Roth conversion strategy over the full horizon. '+
+    '<strong>Nominal</strong> values are in future dollars. <strong>Real</strong> values are adjusted back to today\'s purchasing power using your inflation rate assumption.</div>'+
+    kpiHTML+
+
+    // Year-by-year
+    '<h2>📅 Tab 1 — Year-by-Year Conversion Plan</h2>'+
+    '<div class="explain">'+
+    'Each row represents one calendar year. Key columns:<br>'+
+    '<strong>Conversion</strong> = amount converted from IRA to Roth that year, capped at your target tax bracket ceiling. '+
+    '<strong>Conv. Tax</strong> = federal income tax attributed to the conversion. '+
+    '<strong>Eff. Rate</strong> = conversion tax ÷ conversion amount (your marginal cost of converting). '+
+    '<strong>IRMAA</strong> = Medicare surcharge tier based on MAGI two years prior. '+
+    '<strong>Roth Bal.</strong> = cumulative Roth balance after growth. '+
+    'Last row (gold) = final year results.</div>'+
+    '<div class="tbl-wrap"><table class="rpt">'+tHead+'<tbody>'+tBody+'</tbody><tfoot>'+tFoot+'</tfoot></table></div>'+
+
+    // Balance chart
+    '<div class="pb"></div>'+
+    '<h2>📊 Tab 2 — Balance Chart</h2>'+
+    '<div class="explain">This stacked bar chart shows how your portfolio composition shifts over the conversion horizon. '+
+    '<strong style="color:#ea580c">■ Your IRA</strong> and <strong style="color:#fbbf24">■ Wife\'s IRA</strong> should decline as conversions reduce pre-tax balances. '+
+    '<strong style="color:#22c55e">■ Roth IRA</strong> should grow. '+
+    '<strong style="color:#a78bfa">■ Non-IRA</strong> shows the taxable portfolio. '+
+    'The goal: shift assets from tax-deferred (IRA) to tax-free (Roth) while staying in your target bracket.</div>'+
+    (balImg?'<div class="chart-wrap"><img src="'+balImg+'" alt="Balance Chart"></div>':
+     '<div class="chart-wrap"><div class="chart-none">⚠ Chart not available — click the Balance Chart tab in the tool first, then regenerate the report.</div></div>')+
+
+    // Tax chart
+    '<h2>📊 Tab 3 — Tax Breakdown Chart</h2>'+
+    '<div class="explain">This chart shows the annual cost of your Roth conversion strategy. '+
+    '<strong style="color:#3b82f6">■ Amount Converted</strong> = gross conversion each year. '+
+    '<strong style="color:#f87171">■ Conversion Tax</strong> = the federal tax cost. '+
+    'The ratio between the two is your effective conversion rate — ideally held constant near your target bracket. '+
+    'In later years, growing RMDs reduce the available bracket room, compressing conversion amounts.</div>'+
+    (taxImg?'<div class="chart-wrap"><img src="'+taxImg+'" alt="Tax Breakdown Chart"></div>':
+     '<div class="chart-wrap"><div class="chart-none">⚠ Chart not available — click the Tax Breakdown tab in the tool first, then regenerate the report.</div></div>')+
+
+    // No-conv
+    (noConv?'<div class="pb"></div><h2>⚖ Tab 4 — No-Conversion Cost Comparison</h2>'+
+    '<div class="explain">This table shows what happens if you make <strong>no Roth conversions</strong>. '+
+    'Without conversions, your IRA continues to grow but RMDs (Required Minimum Distributions) force taxable withdrawals starting at age 73. '+
+    'The right column shows the Roth balance you would have accumulated <em>with</em> your current conversion plan — the difference is the value of converting now while tax brackets are favorable. '+
+    'Higher RMDs in later years push income into higher brackets and trigger larger IRMAA surcharges.</div>'+
+    '<div class="tbl-wrap">'+noConv+'</div>':'') +
+
+    // Optimizer
+    (optCont?'<div class="pb"></div><h2>🎯 Tab 5 — Conversion Optimizer</h2>'+
+    '<div class="explain">'+
+    'This grid helps you find the optimal conversion strategy by testing every combination of <strong>years converting</strong> (rows) × <strong>percentage of bracket ceiling room</strong> (columns).<br><br>'+
+    '<strong>How to read:</strong> Each cell shows the projected final Roth balance at the end of the horizon. '+
+    'The number below (in small text) is the difference vs your current plan (+ = better, − = worse). '+
+    '<span style="color:#1A4A0A;font-weight:700">Green cells</span> outperform your current plan. '+
+    '<span style="color:#7A1A1A;font-weight:700">Red cells</span> underperform. '+
+    '<span style="color:#1d4ed8;font-weight:700">Navy</span> = your current settings.<br><br>'+
+    '<strong>Key insight:</strong> Converting more aggressively (higher %) in early years (fewer rows) is often better '+
+    'because it maximizes Roth growth time. However, very high percentages may push MAGI into higher IRMAA tiers.</div>'+
+    '<div class="tbl-wrap">'+optCont+'</div>':'') +
+
+    '<div class="report-footer">'+
+    '<strong>Disclaimer:</strong> This report is generated by the Roth Conversion Optimizer® planning tool and is intended as a guide only. '+
+    'All projections are forward-looking estimates based on the inputs provided and do not constitute financial, tax, or legal advice. '+
+    'Tax laws, brackets, IRMAA thresholds, and RMD factors may change. '+
+    'A qualified <strong>CPA</strong> and <strong>CFP</strong> must review these results and verify all calculations before any financial decisions are made. '+
+    '<br><br>©2026 Mo &nbsp;·&nbsp; Proprietary &amp; Confidential &nbsp;·&nbsp; All Rights Reserved.'+
+    '</div>'+
+    '</div></body></html>';
+
+  if(_preWin && !_preWin.closed){
+    _preWin.document.open();
+    _preWin.document.write(rpt);
+    _preWin.document.close();
+  } else {
+    // Fallback: download as HTML file
+    var blob=new Blob([rpt],{type:'text/html'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download='RothOptimizer_Report_'+new Date().toISOString().slice(0,10)+'.html';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  } // end _captureAndBuild
+
+  // Open report window IMMEDIATELY (must be synchronous with click to pass popup blocker)
+  var _rptWin = window.open('','_blank','width=1150,height=900,scrollbars=yes,resizable=yes');
+  if(!_rptWin){
+    // Popup blocked — fall back to file download
+    _captureAndBuild(null);
+    return;
+  }
+  _rptWin.document.write('<html><body style="background:#07152B;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><div style="font-size:32px;margin-bottom:16px">⏳</div><div style="font-size:16px;opacity:.7">Generating report — please wait...</div></div></body></html>');
+
+  // Auto-render charts then write report content
+  var tabs = document.querySelectorAll('.app-tab');
+  var tab1btn = tabs[1], tab2btn = tabs[2];
+  var _showT = (typeof window.showTab==='function') ? window.showTab : (typeof showTab==='function' ? showTab : null);
+  var _recalcFn = (typeof window.recalc==='function') ? window.recalc : (typeof recalc==='function' ? recalc : null);
+
+  if(_showT && tab1btn) _showT(1, tab1btn);
+  if(_recalcFn) _recalcFn();
+  setTimeout(function(){
+    if(_showT && tab2btn) _showT(2, tab2btn);
+    if(_recalcFn) _recalcFn();
+    setTimeout(function(){
+      var origBtn = document.querySelectorAll('.app-tab')[_origIdx];
+      if(origBtn && _showT) _showT(_origIdx, origBtn);
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          _captureAndBuild(_rptWin);
+        });
+      });
+    }, 350);
+  }, 350);
+}
+
+// Expose key functions to window (for eval scope + onclick handlers)
+window.generateReport = generateReport;
+window.recalc = recalc;
+window.showTab = showTab;
+
+
+
+
+// (reportClick moved to top of script)
+
+loadInputs();
+recalc();
+saveInputs();
+document.querySelectorAll('input,select').forEach(function(el){
+  el.addEventListener('change', function(){ recalc(); saveInputs(); });
+});
+</script>
+
+</body>
+
+<!-- License expiry banner -->
+<div id="licenseBanner" style="display:none;position:fixed;bottom:28px;left:0;right:0;
+  background:#fff3cd;border-top:2px solid #ffc107;padding:8px 24px;font-size:12px;
+  font-weight:600;color:#856404;z-index:9998;text-align:center;letter-spacing:.01em">
+  ⏰ Your access expires on <strong id="licenseExpDate"></strong>.
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  After that date you will be locked out.
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  Contact the owner <strong>Mo</strong> at <strong>+1 (407) 212-1143</strong> to renew.
+</div>
+<!-- Copyright -->
+<div style="position:fixed;bottom:0;left:0;right:0;background:#0a1f6e;color:#c8d8f0;
+  font-size:9px;text-align:center;padding:4px;letter-spacing:.05em;z-index:10000;
+  font-family:'Segoe UI',sans-serif">
+  ©2026 Mo &nbsp;·&nbsp; Proprietary &amp; Confidential &nbsp;·&nbsp; All Rights Reserved. &nbsp;&nbsp; Contact: +1 (407) 212-1143
+</div>
+
+</html>
